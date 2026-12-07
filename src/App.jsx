@@ -1,14 +1,167 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 
 const rp = (n) => "Rp" + n.toLocaleString("id-ID");
 const WA = "628115512003";
 const BANK = { bank: "BCA", no: "0273002003", nama: "Nicola Aryandi Putra" };
 
-const COURIERS = [
-  { id: "JNE", label: "JNE Reguler", est: "2–4 hari", fee: 20000 },
-  { id: "J&T", label: "J&T Express", est: "2–4 hari", fee: 22000 },
-  { id: "Instant", label: "Kurir Instan", est: "Hari ini", fee: 35000 },
+/* =====================================================================
+   WILAYAH INDONESIA (Provinsi -> Kota/Kabupaten -> Kecamatan)
+   Data diambil dari API wilayah publik (static JSON, tanpa API key).
+   Jika API gagal dimuat, Provinsi memakai daftar cadangan di bawah dan
+   Kota/Kecamatan berubah menjadi isian teks supaya checkout tetap jalan.
+   ===================================================================== */
+const WILAYAH_API = "https://emsifa.github.io/api-wilayah-indonesia/api";
+const wilayahCache = {};
+
+async function fetchWilayah(path) {
+  if (wilayahCache[path]) return wilayahCache[path];
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 8000); // jangan menggantung selamanya
+  try {
+    const res = await fetch(`${WILAYAH_API}/${path}.json`, { signal: ctrl.signal });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    wilayahCache[path] = data;
+    return data;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function useWilayah(path) {
+  const [state, setState] = useState({ data: [], loading: false, error: false });
+  useEffect(() => {
+    if (!path) {
+      setState({ data: [], loading: false, error: false });
+      return undefined;
+    }
+    let cancelled = false;
+    setState({ data: [], loading: true, error: false });
+    fetchWilayah(path)
+      .then((data) => {
+        if (!cancelled) setState({ data, loading: false, error: false });
+      })
+      .catch(() => {
+        if (!cancelled) setState({ data: [], loading: false, error: true });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [path]);
+  return state;
+}
+
+// Daftar cadangan 38 provinsi (dipakai hanya jika API wilayah gagal dimuat)
+const FALLBACK_PROVINCES = [
+  "ACEH", "SUMATERA UTARA", "SUMATERA BARAT", "RIAU", "JAMBI", "SUMATERA SELATAN",
+  "BENGKULU", "LAMPUNG", "KEPULAUAN BANGKA BELITUNG", "KEPULAUAN RIAU",
+  "DKI JAKARTA", "JAWA BARAT", "JAWA TENGAH", "DI YOGYAKARTA", "JAWA TIMUR", "BANTEN",
+  "BALI", "NUSA TENGGARA BARAT", "NUSA TENGGARA TIMUR",
+  "KALIMANTAN BARAT", "KALIMANTAN TENGAH", "KALIMANTAN SELATAN", "KALIMANTAN TIMUR", "KALIMANTAN UTARA",
+  "SULAWESI UTARA", "SULAWESI TENGAH", "SULAWESI SELATAN", "SULAWESI TENGGARA", "GORONTALO", "SULAWESI BARAT",
+  "MALUKU", "MALUKU UTARA",
+  "PAPUA", "PAPUA BARAT", "PAPUA SELATAN", "PAPUA TENGAH", "PAPUA PEGUNUNGAN", "PAPUA BARAT DAYA",
+].map((name) => ({ id: "", name }));
+
+const optKey = (o) => o.id || o.name;
+const toTitle = (s = "") =>
+  s
+    .toLowerCase()
+    .replace(/\b\w/g, (c) => c.toUpperCase())
+    .replace(/\bDki\b/g, "DKI")
+    .replace(/\bDi\b/g, "DI");
+
+/* =====================================================================
+   ONGKIR
+   Asal pengiriman: Samarinda, Kalimantan Timur.
+
+   PENTING: angka di bawah adalah TARIF ESTIMASI per kg berdasarkan zona
+   (bukan tarif resmi real-time). Kalibrasi dengan menu "Cek Tarif" di
+   jne.co.id / jet.co.id untuk beberapa kota tujuan, lalu ubah angkanya.
+   Tarif resmi real-time butuh API key (RajaOngkir / Biteship), lihat
+   fungsi getShippingOptions() sebagai titik penggantinya.
+   ===================================================================== */
+const ZONE_ETA = [
+  "1–2 hari", "2–3 hari", "3–5 hari", "3–5 hari",
+  "3–6 hari", "4–7 hari", "4–7 hari", "7–14 hari",
 ];
+const REGULAR_COURIERS = [
+  // tarif per kg untuk zona 1..8
+  { id: "JNE", label: "JNE Reguler", perKg: [9000, 14000, 24000, 32000, 36000, 42000, 44000, 85000] },
+  { id: "J&T", label: "J&T Express", perKg: [9000, 13000, 25000, 33000, 34000, 43000, 45000, 90000] },
+];
+
+// Zona 1: sekota Samarinda | 2: Kaltim lainnya | 3: Kalimantan lainnya | 4: Sulawesi
+// Zona 5: Jawa | 6: Bali & Nusa Tenggara | 7: Sumatera | 8: Maluku & Papua
+function zoneOf(provName = "", kotaName = "") {
+  const p = provName.toUpperCase();
+  const k = kotaName.toUpperCase();
+  if (p.includes("KALIMANTAN TIMUR")) return k.includes("SAMARINDA") ? 1 : 2;
+  if (p.includes("KALIMANTAN")) return 3;
+  if (p.includes("SULAWESI") || p.includes("GORONTALO")) return 4;
+  if (["JAWA", "JAKARTA", "BANTEN", "YOGYAKARTA"].some((x) => p.includes(x))) return 5;
+  if (p.includes("BALI") || p.includes("NUSA TENGGARA")) return 6;
+  if (p.includes("MALUKU") || p.includes("PAPUA")) return 8;
+  return 7; // Sumatera & sisanya
+}
+
+// Kurir Instan: hanya area Kota Samarinda, tarif estimasi per kecamatan.
+// Sesuaikan dengan titik pickup-mu. Kecamatan yang tidak terdaftar memakai INSTANT_DEFAULT.
+const INSTANT_CITIES = ["SAMARINDA"];
+const INSTANT_DEFAULT = 30000;
+const INSTANT_BY_KECAMATAN = {
+  "SAMARINDA ULU": 20000,
+  "SAMARINDA ILIR": 20000,
+  "SAMARINDA KOTA": 20000,
+  "SUNGAI PINANG": 22000,
+  "SAMARINDA SEBERANG": 25000,
+  "SUNGAI KUNJANG": 28000,
+  "SAMARINDA UTARA": 32000,
+  SAMBUTAN: 42000,
+  "LOA JANAN ILIR": 45000,
+  PALARAN: 50000,
+};
+const INSTANT_SUBSIDY_THRESHOLD = 35000; // subsidi berlaku bila tarif lebih dari ini
+const INSTANT_SUBSIDY = 15000; // potongan untuk pembeli
+
+// Berat estimasi per produk (gram) + bungkus. Ubah sesuai timbangan asli.
+const WEIGHT_GRAM = { 1: 150, 2: 220, 3: 300, 4: 250, 5: 300, 6: 80 };
+const PACKING_GRAM = 100;
+
+function getShippingOptions({ prov, kota, kec, billableKg }) {
+  const zone = zoneOf(prov, kota);
+  const regular = REGULAR_COURIERS.map((c) => {
+    const base = c.perKg[zone - 1] * billableKg;
+    return {
+      id: c.id,
+      label: c.label,
+      est: ZONE_ETA[zone - 1],
+      base,
+      subsidy: 0,
+      fee: base,
+      available: true,
+      note: "",
+    };
+  });
+
+  const instantOk = INSTANT_CITIES.some((c) => (kota || "").toUpperCase().includes(c));
+  const instantBase = INSTANT_BY_KECAMATAN[(kec || "").toUpperCase().trim()] ?? INSTANT_DEFAULT;
+  const subsidy = instantBase > INSTANT_SUBSIDY_THRESHOLD ? INSTANT_SUBSIDY : 0;
+  const instant = {
+    id: "Instant",
+    label: "Kurir Instan",
+    est: "Hari ini",
+    base: instantBase,
+    subsidy,
+    fee: instantBase - subsidy,
+    available: instantOk,
+    note: instantOk ? "" : "Hanya tersedia untuk area Kota Samarinda",
+  };
+
+  return [...regular, instant];
+}
+
+const EMPTY_LOC = { prov: null, kota: null, kec: null };
 
 // Tambahkan field `img: "/nama-file.jpg"` jika ingin menampilkan foto produk asli dari folder public/
 const PRODUCTS = [
@@ -180,7 +333,8 @@ function App() {
   const [sizes, setSizes] = useState({});
   const [checkout, setCheckout] = useState(false);
   const [toast, setToast] = useState("");
-  const [form, setForm] = useState({ nama: "", wa: "", alamat: "" });
+  const [form, setForm] = useState({ nama: "", wa: "", alamat: "", kodePos: "" });
+  const [loc, setLoc] = useState(EMPTY_LOC);
   const [courier, setCourier] = useState("JNE");
   const [pay, setPay] = useState("qris");
   const [errs, setErrs] = useState({});
@@ -193,10 +347,53 @@ function App() {
   );
   const count = cart.reduce((s, i) => s + i.qty, 0);
   const subtotal = cart.reduce((s, i) => s + i.qty * i.price, 0);
-  const selectedCourier = COURIERS.find((c) => c.id === courier);
-  const ongkir = selectedCourier.fee;
-  const total = subtotal + (cart.length ? ongkir : 0);
   const sizeOf = (p) => sizes[p.id] || p.sizes[0];
+
+  // --- Wilayah (dropdown bertingkat) ---
+  const provs = useWilayah("provinces");
+  const kotas = useWilayah(loc.prov?.id ? `regencies/${loc.prov.id}` : null);
+  const kecs = useWilayah(loc.kota?.id ? `districts/${loc.kota.id}` : null);
+  const provManual = provs.error;
+  const kotaManual = provManual || kotas.error;
+  const kecManual = kotaManual || kecs.error;
+  const provList = provManual ? FALLBACK_PROVINCES : provs.data;
+
+  const pick = (list, v) => list.find((o) => optKey(o) === v) || null;
+  const onProv = (e) =>
+    setLoc({ prov: pick(provList, e.target.value), kota: null, kec: null });
+  const onKota = (e) =>
+    setLoc((l) => ({ ...l, kota: pick(kotas.data, e.target.value), kec: null }));
+  const onKec = (e) =>
+    setLoc((l) => ({ ...l, kec: pick(kecs.data, e.target.value) }));
+
+  // --- Ongkir dinamis sesuai alamat ---
+  const totalWeight =
+    cart.reduce((s, i) => s + (i.weight || 250) * i.qty, 0) +
+    (cart.length ? PACKING_GRAM : 0);
+  const billableKg = Math.max(1, Math.ceil(totalWeight / 1000));
+  const addressReady = !!(
+    loc.prov &&
+    loc.kota?.name?.trim() &&
+    loc.kec?.name?.trim()
+  );
+  const options = useMemo(
+    () =>
+      addressReady
+        ? getShippingOptions({
+            prov: loc.prov.name,
+            kota: loc.kota.name,
+            kec: loc.kec.name,
+            billableKg,
+          })
+        : [],
+    [addressReady, loc, billableKg]
+  );
+  const selectedCourier =
+    options.find((o) => o.id === courier && o.available) ||
+    options.find((o) => o.available) ||
+    null;
+  const ongkir = selectedCourier ? selectedCourier.fee : 0;
+  const total = subtotal + (cart.length ? ongkir : 0);
 
   const flash = (m) => {
     setToast(m);
@@ -221,6 +418,7 @@ function App() {
               tone: p.tone,
               cat: p.cat,
               img: p.img,
+              weight: WEIGHT_GRAM[p.id] ?? 250,
             },
           ]
     );
@@ -259,7 +457,13 @@ function App() {
     if (!/^(\+?62|0)8\d{7,12}$/.test(form.wa.replace(/[\s-]/g, "")))
       e.wa = "Nomor WhatsApp tidak valid (contoh: 0812xxxxxxx)";
     if (form.alamat.trim().length < 10)
-      e.alamat = "Alamat lengkap wajib diisi";
+      e.alamat = "Alamat pengiriman wajib diisi (jalan, nomor, RT/RW)";
+    if (!loc.prov) e.prov = "Pilih provinsi";
+    if (!loc.kota?.name?.trim()) e.kota = "Pilih kota/kabupaten";
+    if (!loc.kec?.name?.trim()) e.kec = "Pilih kecamatan";
+    if (!/^\d{5}$/.test(form.kodePos.trim()))
+      e.kodePos = "Kode pos harus 5 digit angka";
+    if (addressReady && !selectedCourier) e.kurir = "Pilih kurir pengiriman";
     setErrs(e);
     if (Object.keys(e).length) return;
 
@@ -269,10 +473,18 @@ function App() {
       items: cart,
       subtotal,
       ongkir,
+      ongkirBase: selectedCourier.base,
+      subsidy: selectedCourier.subsidy,
       total,
       courier: selectedCourier.label,
       pay,
       form,
+      alamatLengkap: {
+        provinsi: toTitle(loc.prov.name),
+        kota: toTitle(loc.kota.name),
+        kecamatan: toTitle(loc.kec.name),
+      },
+      beratGram: totalWeight,
     });
     setCart([]);
   };
@@ -306,13 +518,20 @@ function App() {
       `Nama: ${o.form.nama}`,
       `No. WA: ${o.form.wa}`,
       `Alamat: ${o.form.alamat}`,
+      `Kecamatan: ${o.alamatLengkap.kecamatan}`,
+      `Kota/Kab: ${o.alamatLengkap.kota}`,
+      `Provinsi: ${o.alamatLengkap.provinsi}`,
+      `Kode Pos: ${o.form.kodePos}`,
       "",
       "*RINCIAN PESANAN*",
       daftarItem,
       "",
       "*RINGKASAN PEMBAYARAN*",
       `Subtotal Produk: ${rp(o.subtotal)}`,
-      `Kurir & Ongkir (${o.courier}): ${rp(o.ongkir)}`,
+      `Berat (estimasi): ${(o.beratGram / 1000).toFixed(2)} kg`,
+      `Kurir (${o.courier}): ${rp(o.ongkirBase)}`,
+      ...(o.subsidy > 0 ? [`Subsidi Ongkir: -${rp(o.subsidy)}`] : []),
+      `Ongkir Dibayar: ${rp(o.ongkir)}`,
       `*TOTAL BAYAR: ${rp(o.total)}*`,
       "",
       `Metode Bayar: ${metodeBayar}`,
@@ -668,11 +887,23 @@ function App() {
                       <p className="text-xs text-red-700 mt-1">{errs.wa}</p>
                     )}
                   </div>
+                </div>
+
+                <h3 className="text-xs font-bold tracking-widest mt-8 mb-3">
+                  ALAMAT PENGIRIMAN
+                </h3>
+                {provManual && (
+                  <p className="text-xs text-neutral-600 bg-[#e6e2d3] p-3 mb-3">
+                    Data wilayah belum bisa dimuat. Pilih provinsi, lalu isi kota
+                    dan kecamatan secara manual.
+                  </p>
+                )}
+                <div className="space-y-3">
                   <div>
                     <textarea
                       rows="3"
                       className={inp}
-                      placeholder="Alamat Pengiriman Lengkap (jalan, RT/RW, kecamatan, kota, kode pos)"
+                      placeholder="Alamat Pengiriman (nama jalan, nomor rumah, RT/RW, patokan)"
                       value={form.alamat}
                       onChange={(e) =>
                         setForm({ ...form, alamat: e.target.value })
@@ -682,40 +913,198 @@ function App() {
                       <p className="text-xs text-red-700 mt-1">{errs.alamat}</p>
                     )}
                   </div>
+
+                  <div>
+                    <select
+                      className={inp}
+                      value={loc.prov ? optKey(loc.prov) : ""}
+                      onChange={onProv}
+                      disabled={provs.loading}
+                      aria-label="Provinsi"
+                    >
+                      <option value="">
+                        {provs.loading ? "Memuat provinsi..." : "Pilih Provinsi"}
+                      </option>
+                      {provList.map((o) => (
+                        <option key={optKey(o)} value={optKey(o)}>
+                          {toTitle(o.name)}
+                        </option>
+                      ))}
+                    </select>
+                    {errs.prov && (
+                      <p className="text-xs text-red-700 mt-1">{errs.prov}</p>
+                    )}
+                  </div>
+
+                  <div>
+                    {kotaManual ? (
+                      <input
+                        className={inp}
+                        placeholder="Kota / Kabupaten"
+                        disabled={!loc.prov}
+                        value={loc.kota?.name || ""}
+                        onChange={(e) =>
+                          setLoc((l) => ({
+                            ...l,
+                            kota: { id: "", name: e.target.value },
+                          }))
+                        }
+                      />
+                    ) : (
+                      <select
+                        className={`${inp} disabled:bg-neutral-100 disabled:text-neutral-400`}
+                        value={loc.kota ? optKey(loc.kota) : ""}
+                        onChange={onKota}
+                        disabled={!loc.prov || kotas.loading}
+                        aria-label="Kota atau Kabupaten"
+                      >
+                        <option value="">
+                          {!loc.prov
+                            ? "Pilih provinsi dulu"
+                            : kotas.loading
+                              ? "Memuat kota..."
+                              : "Pilih Kota / Kabupaten"}
+                        </option>
+                        {kotas.data.map((o) => (
+                          <option key={optKey(o)} value={optKey(o)}>
+                            {toTitle(o.name)}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                    {errs.kota && (
+                      <p className="text-xs text-red-700 mt-1">{errs.kota}</p>
+                    )}
+                  </div>
+
+                  <div>
+                    {kecManual ? (
+                      <input
+                        className={inp}
+                        placeholder="Kecamatan"
+                        disabled={!loc.kota?.name?.trim()}
+                        value={loc.kec?.name || ""}
+                        onChange={(e) =>
+                          setLoc((l) => ({
+                            ...l,
+                            kec: { id: "", name: e.target.value },
+                          }))
+                        }
+                      />
+                    ) : (
+                      <select
+                        className={`${inp} disabled:bg-neutral-100 disabled:text-neutral-400`}
+                        value={loc.kec ? optKey(loc.kec) : ""}
+                        onChange={onKec}
+                        disabled={!loc.kota || kecs.loading}
+                        aria-label="Kecamatan"
+                      >
+                        <option value="">
+                          {!loc.kota
+                            ? "Pilih kota dulu"
+                            : kecs.loading
+                              ? "Memuat kecamatan..."
+                              : "Pilih Kecamatan"}
+                        </option>
+                        {kecs.data.map((o) => (
+                          <option key={optKey(o)} value={optKey(o)}>
+                            {toTitle(o.name)}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                    {errs.kec && (
+                      <p className="text-xs text-red-700 mt-1">{errs.kec}</p>
+                    )}
+                  </div>
+
+                  <div>
+                    <input
+                      className={inp}
+                      inputMode="numeric"
+                      maxLength={5}
+                      placeholder="Kode Pos (5 digit)"
+                      value={form.kodePos}
+                      onChange={(e) =>
+                        setForm({
+                          ...form,
+                          kodePos: e.target.value.replace(/\D/g, "").slice(0, 5),
+                        })
+                      }
+                    />
+                    {errs.kodePos && (
+                      <p className="text-xs text-red-700 mt-1">{errs.kodePos}</p>
+                    )}
+                  </div>
                 </div>
 
                 <h3 className="text-xs font-bold tracking-widest mt-8 mb-3">
                   KURIR PENGIRIMAN
                 </h3>
-                <div className="space-y-2">
-                  {COURIERS.map((c) => (
-                    <label
-                      key={c.id}
-                      className={`flex items-center justify-between border p-3 cursor-pointer ${
-                        courier === c.id
-                          ? "border-black bg-white"
-                          : "border-neutral-300"
-                      }`}
-                    >
-                      <span className="flex items-center gap-3">
-                        <input
-                          type="radio"
-                          name="kurir"
-                          checked={courier === c.id}
-                          onChange={() => setCourier(c.id)}
-                        />
-                        <span className="text-sm">
-                          <b>{c.label}</b>
-                          <br />
-                          <span className="text-xs text-neutral-500">
-                            Estimasi {c.est}
+                {!addressReady ? (
+                  <p className="text-sm text-neutral-500 border border-dashed border-neutral-400 p-4">
+                    Pilih Provinsi, Kota, dan Kecamatan untuk melihat tarif ongkir
+                    ke alamatmu.
+                  </p>
+                ) : (
+                  <div className="space-y-2">
+                    <p className="text-xs text-neutral-500">
+                      Berat paket ± {(totalWeight / 1000).toFixed(2)} kg (dihitung{" "}
+                      {billableKg} kg). Tarif berupa estimasi; bila ada selisih
+                      dengan tarif resmi kurir, admin akan konfirmasi lewat
+                      WhatsApp.
+                    </p>
+                    {options.map((c) => (
+                      <label
+                        key={c.id}
+                        className={`flex items-center justify-between gap-3 border p-3 ${
+                          !c.available
+                            ? "border-neutral-200 opacity-50 cursor-not-allowed"
+                            : selectedCourier?.id === c.id
+                              ? "border-black bg-white cursor-pointer"
+                              : "border-neutral-300 cursor-pointer"
+                        }`}
+                      >
+                        <span className="flex items-center gap-3">
+                          <input
+                            type="radio"
+                            name="kurir"
+                            disabled={!c.available}
+                            checked={selectedCourier?.id === c.id}
+                            onChange={() => setCourier(c.id)}
+                          />
+                          <span className="text-sm">
+                            <b>{c.label}</b>
+                            <br />
+                            <span className="text-xs text-neutral-500">
+                              {c.available
+                                ? `Estimasi ${c.est}`
+                                : c.note}
+                            </span>
                           </span>
                         </span>
-                      </span>
-                      <span className="text-sm font-bold">{rp(c.fee)}</span>
-                    </label>
-                  ))}
-                </div>
+                        {c.available && (
+                          <span className="text-sm font-bold text-right">
+                            {c.subsidy > 0 && (
+                              <span className="block text-xs font-normal text-neutral-400 line-through">
+                                {rp(c.base)}
+                              </span>
+                            )}
+                            {rp(c.fee)}
+                            {c.subsidy > 0 && (
+                              <span className="block text-[11px] font-bold text-[#4a4f3a]">
+                                Subsidi {rp(c.subsidy)}
+                              </span>
+                            )}
+                          </span>
+                        )}
+                      </label>
+                    ))}
+                  </div>
+                )}
+                {errs.kurir && (
+                  <p className="text-xs text-red-700 mt-1">{errs.kurir}</p>
+                )}
 
                 <h3 className="text-xs font-bold tracking-widest mt-8 mb-3">
                   METODE PEMBAYARAN
@@ -752,7 +1141,14 @@ function App() {
                     <div className="mt-3 text-sm font-bold">
                       Scan QRIS a.n. INYATIGA
                     </div>
-                    <div className="text-2xl font-black mt-1">{rp(total)}</div>
+                    <div className="text-2xl font-black mt-1">
+                      {addressReady ? rp(total) : "—"}
+                    </div>
+                    {!addressReady && (
+                      <p className="text-xs text-neutral-500">
+                        Lengkapi alamat dan pilih kurir untuk melihat total bayar.
+                      </p>
+                    )}
                     <ol className="text-xs text-neutral-600 mt-3 text-left list-decimal pl-5 space-y-1">
                       <li>
                         Buka aplikasi e-wallet atau mobile banking yang
@@ -800,7 +1196,8 @@ function App() {
                     </div>
                     <div className="font-bold">{BANK.nama}</div>
                     <div className="mt-4 pt-3 border-t border-neutral-200 text-sm">
-                      Total transfer: <b>{rp(total)}</b>
+                      Total transfer:{" "}
+                      <b>{addressReady ? rp(total) : "— (lengkapi alamat dulu)"}</b>
                     </div>
                   </div>
                 )}
@@ -818,10 +1215,25 @@ function App() {
                     <span>Subtotal</span>
                     <span>{rp(subtotal)}</span>
                   </div>
-                  <div className="flex justify-between">
-                    <span>Ongkir ({selectedCourier.label})</span>
-                    <span>{rp(ongkir)}</span>
-                  </div>
+                  {selectedCourier ? (
+                    <>
+                      <div className="flex justify-between">
+                        <span>Ongkir ({selectedCourier.label})</span>
+                        <span>{rp(selectedCourier.base)}</span>
+                      </div>
+                      {selectedCourier.subsidy > 0 && (
+                        <div className="flex justify-between text-[#4a4f3a] font-bold">
+                          <span>Subsidi Ongkir</span>
+                          <span>−{rp(selectedCourier.subsidy)}</span>
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <div className="flex justify-between text-neutral-500">
+                      <span>Ongkir</span>
+                      <span>Pilih alamat dulu</span>
+                    </div>
+                  )}
                   <div className="flex justify-between font-black text-lg pt-1">
                     <span>Total</span>
                     <span>{rp(total)}</span>
@@ -855,7 +1267,18 @@ function App() {
                   ))}
                   <div className="flex justify-between pt-2 border-t border-neutral-200">
                     <span>Ongkir ({order.courier})</span>
-                    <span>{rp(order.ongkir)}</span>
+                    <span>{rp(order.ongkirBase)}</span>
+                  </div>
+                  {order.subsidy > 0 && (
+                    <div className="flex justify-between text-[#4a4f3a] font-bold">
+                      <span>Subsidi Ongkir</span>
+                      <span>−{rp(order.subsidy)}</span>
+                    </div>
+                  )}
+                  <div className="text-xs text-neutral-500 pt-1">
+                    Dikirim ke: {order.form.alamat}, {order.alamatLengkap.kecamatan},{" "}
+                    {order.alamatLengkap.kota}, {order.alamatLengkap.provinsi}{" "}
+                    {order.form.kodePos}
                   </div>
                   <div className="flex justify-between font-black text-lg">
                     <span>Total Bayar</span>
