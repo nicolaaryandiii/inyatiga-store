@@ -223,6 +223,52 @@ const PRODUCTS = [
 
 const CATS = ["Semua", "Headwear", "Apparel", "Aksesoris"];
 
+/* =====================================================================
+   REKAP ORDER KE GOOGLE SHEETS (via Google Apps Script Web App)
+   Isi ORDER_WEBHOOK_URL dengan URL Web App (berakhiran /exec).
+   Selama masih kosong, pengiriman ke Sheets nonaktif dan checkout
+   tetap berjalan normal. ORDER_TOKEN harus sama dengan TOKEN di Code.gs.
+   ===================================================================== */
+const ORDER_WEBHOOK_URL = "";
+const ORDER_TOKEN = "25a3ea1e8215a5be0740fa6f";
+
+function sendOrderToSheet(o) {
+  if (!ORDER_WEBHOOK_URL) return;
+  const payload = {
+    token: ORDER_TOKEN,
+    no: o.no,
+    nama: o.form.nama,
+    wa: o.form.wa,
+    alamat: o.form.alamat,
+    kecamatan: o.alamatLengkap.kecamatan,
+    kota: o.alamatLengkap.kota,
+    provinsi: o.alamatLengkap.provinsi,
+    kodePos: o.form.kodePos,
+    items: o.items.map((i) => `${i.name} (${i.size}) x${i.qty}`).join("\n"),
+    jumlahItem: o.items.reduce((s, i) => s + i.qty, 0),
+    subtotal: o.subtotal,
+    kurir: o.courier,
+    ongkirTarif: o.ongkirBase,
+    subsidi: o.subsidy,
+    ongkir: o.ongkir,
+    total: o.total,
+    metode: o.pay === "qris" ? "QRIS" : `Transfer ${BANK.bank}`,
+    beratKg: Math.round((o.beratGram / 1000) * 100) / 100,
+  };
+  try {
+    // text/plain + no-cors = tanpa preflight; kirim dan lupakan (tidak menghalangi checkout)
+    fetch(ORDER_WEBHOOK_URL, {
+      method: "POST",
+      mode: "no-cors",
+      keepalive: true,
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload),
+    }).catch(() => {});
+  } catch (_) {
+    /* abaikan: pesanan tetap bisa dikonfirmasi via WhatsApp */
+  }
+}
+
 // Generator nomor order unik format #INY-YYYYMMDD-XXX
 const generateOrderNumber = (prefix = "INY") => {
   const now = new Date();
@@ -468,7 +514,7 @@ function App() {
     if (Object.keys(e).length) return;
 
     const no = generateOrderNumber("INY");
-    setOrder({
+    const newOrder = {
       no,
       items: cart,
       subtotal,
@@ -485,7 +531,9 @@ function App() {
         kecamatan: toTitle(loc.kec.name),
       },
       beratGram: totalWeight,
-    });
+    };
+    setOrder(newOrder);
+    sendOrderToSheet(newOrder);
     setCart([]);
   };
 
