@@ -247,6 +247,8 @@ function sendOrderToSheet(o) {
     kodePos: o.form.kodePos,
     items: o.items.map((i) => `${i.name} (${i.size}) x${i.qty}`).join("\n"),
     itemsData: o.items.map((i) => ({ id: i.id, size: i.size, qty: i.qty })),
+    sesi: o.sesi || "",
+    email: o.form.email || "",
     jumlahItem: o.items.reduce((s, i) => s + i.qty, 0),
     subtotal: o.subtotal,
     kurir: o.courier,
@@ -295,6 +297,94 @@ async function fetchStock() {
     clearTimeout(timer);
   }
 }
+
+/* =====================================================================
+   AKUN PELANGGAN (daftar / masuk) — tersimpan di sheet "Akun" lewat Web App yang sama.
+   Password TIDAK dikirim polos: browser membuat hash PBKDF2 (150.000 putaran, salt = email)
+   dan hanya hash itu yang dikirim; server menyimpannya lagi dalam bentuk hash ber-salt.
+   ===================================================================== */
+const SESI_KEY = "inyatiga_sesi";
+const lsGet = (k) => {
+  try {
+    return window.localStorage.getItem(k);
+  } catch (_) {
+    return null;
+  }
+};
+const lsSet = (k, v) => {
+  try {
+    if (v == null) window.localStorage.removeItem(k);
+    else window.localStorage.setItem(k, v);
+  } catch (_) {}
+};
+
+async function hashPassword(email, pass) {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey("raw", enc.encode(pass), "PBKDF2", false, [
+    "deriveBits",
+  ]);
+  const bits = await crypto.subtle.deriveBits(
+    {
+      name: "PBKDF2",
+      hash: "SHA-256",
+      salt: enc.encode("inyatiga:" + email.trim().toLowerCase()),
+      iterations: 150000,
+    },
+    key,
+    256
+  );
+  return Array.from(new Uint8Array(bits))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+async function apiAkun(action, data = {}) {
+  if (!ORDER_WEBHOOK_URL) return { ok: false, error: "nonaktif" };
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 20000);
+  try {
+    const res = await fetch(ORDER_WEBHOOK_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action, ...data }),
+      signal: ctrl.signal,
+    });
+    const j = await res.json();
+    return j && typeof j === "object" ? j : { ok: false, error: "respons" };
+  } catch (_) {
+    return { ok: false, error: "jaringan" };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function pesanAkun(r) {
+  switch (r && r.error) {
+    case "email_terdaftar":
+      return "Email ini sudah terdaftar. Silakan masuk.";
+    case "login_salah":
+      return "Email atau password salah.";
+    case "terkunci":
+      return `Terlalu banyak percobaan. Coba lagi ${r.menit || 15} menit lagi.`;
+    case "kode_salah":
+      return "Kode salah atau sudah kedaluwarsa.";
+    case "terlalu_banyak":
+      return "Pendaftaran sedang penuh. Coba lagi besok.";
+    case "email_tidak_valid":
+      return "Format email tidak valid.";
+    case "wa_tidak_valid":
+      return "Nomor WhatsApp tidak valid.";
+    case "jaringan":
+    case "respons":
+      return "Tidak bisa terhubung ke server. Periksa internet lalu coba lagi.";
+    case "nonaktif":
+      return "Fitur akun belum aktif.";
+    default:
+      return "Terjadi kesalahan. Coba lagi.";
+  }
+}
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
 
 // Generator nomor order unik format #INY-YYYYMMDD-XXX
 const generateOrderNumber = (prefix = "INY") => {
@@ -419,7 +509,31 @@ function App() {
   const [sizes, setSizes] = useState({});
   const [checkout, setCheckout] = useState(false);
   const [toast, setToast] = useState("");
-  const [form, setForm] = useState({ nama: "", wa: "", alamat: "", kodePos: "" });
+  const [form, setForm] = useState({
+    nama: "",
+    wa: "",
+    email: "",
+    alamat: "",
+    kodePos: "",
+  });
+  // Akun pelanggan
+  const [user, setUser] = useState(null);
+  const [sesi, setSesi] = useState(() => lsGet(SESI_KEY));
+  const [akunOpen, setAkunOpen] = useState(false);
+  const [akunMode, setAkunMode] = useState("masuk"); // masuk | daftar | lupa | reset | profil
+  const [af, setAf] = useState({
+    nama: "",
+    email: "",
+    wa: "",
+    pass: "",
+    pass2: "",
+    kode: "",
+    promo: false,
+  });
+  const [aerr, setAerr] = useState("");
+  const [ainfo, setAinfo] = useState("");
+  const [abusy, setAbusy] = useState(false);
+  const [saveAddr, setSaveAddr] = useState(true);
   const [loc, setLoc] = useState(EMPTY_LOC);
   const [courier, setCourier] = useState("JNE");
   const [pay, setPay] = useState("qris");
@@ -442,6 +556,25 @@ function App() {
   useEffect(() => {
     if (cartOpen || checkout) refreshStock();
   }, [cartOpen, checkout]);
+
+  // Pulihkan sesi login yang tersimpan di browser
+  useEffect(() => {
+    if (!sesi) return;
+    let batal = false;
+    apiAkun("profil", { sesi }).then((r) => {
+      if (batal) return;
+      if (r.ok && r.profil) {
+        setUser(r.profil);
+        applyProfile(r.profil);
+      } else if (r.error === "sesi") {
+        setSesi(null);
+        lsSet(SESI_KEY, null);
+      }
+    });
+    return () => {
+      batal = true;
+    };
+  }, []);
 
   // Sisa stok satu ukuran; Infinity = tidak dibatasi / belum diketahui
   const left = (id, size) => {
@@ -588,6 +721,8 @@ function App() {
     if (!loc.kec?.name?.trim()) e.kec = "Pilih kecamatan";
     if (!/^\d{5}$/.test(form.kodePos.trim()))
       e.kodePos = "Kode pos harus 5 digit angka";
+    if (form.email.trim() && !EMAIL_RE.test(form.email.trim()))
+      e.email = "Format email tidak valid";
     if (addressReady && !selectedCourier) e.kurir = "Pilih kurir pengiriman";
     setErrs(e);
     if (Object.keys(e).length) return;
@@ -631,9 +766,25 @@ function App() {
         kecamatan: toTitle(loc.kec.name),
       },
       beratGram: totalWeight,
+      sesi: user ? sesi : "",
     };
     setOrder(newOrder);
     sendOrderToSheet(newOrder);
+    if (user && saveAddr) {
+      apiAkun("simpan_alamat", {
+        sesi,
+        nama: form.nama.trim(),
+        wa: form.wa,
+        alamat: form.alamat.trim(),
+        kecamatan: toTitle(loc.kec.name),
+        kota: toTitle(loc.kota.name),
+        provinsi: toTitle(loc.prov.name),
+        kodePos: form.kodePos.trim(),
+        lokasi: { prov: loc.prov, kota: loc.kota, kec: loc.kec },
+      }).then((r) => {
+        if (r.ok && r.profil) setUser(r.profil);
+      });
+    }
     setCart([]);
   };
 
@@ -691,6 +842,118 @@ function App() {
     return `https://wa.me/${WA}?text=${encodeURIComponent(pesan)}`;
   };
 
+  // --- Akun ---
+  const applyProfile = (p, overwrite = false) => {
+    if (!p) return;
+    setForm((f) => ({
+      nama: overwrite || !f.nama ? p.nama || f.nama : f.nama,
+      wa: overwrite || !f.wa ? p.wa || f.wa : f.wa,
+      email: p.email,
+      alamat: overwrite || !f.alamat ? p.alamat || f.alamat : f.alamat,
+      kodePos: overwrite || !f.kodePos ? p.kodePos || f.kodePos : f.kodePos,
+    }));
+    if (p.lokasi && p.lokasi.prov && (overwrite || !loc.prov)) setLoc(p.lokasi);
+  };
+
+  const loggedIn = (r) => {
+    setSesi(r.sesi);
+    lsSet(SESI_KEY, r.sesi);
+    setUser(r.profil);
+    applyProfile(r.profil);
+    setAf({ nama: "", email: "", wa: "", pass: "", pass2: "", kode: "", promo: false });
+    setAerr("");
+    setAinfo("");
+    setAkunMode("profil");
+    if (checkout) {
+      setAkunOpen(false); // sedang checkout: langsung kembali, data sudah terisi
+      flash("Berhasil masuk");
+    }
+  };
+
+  const openAkun = (mode) => {
+    setAerr("");
+    setAinfo("");
+    setAkunMode(user ? "profil" : mode || "masuk");
+    setAkunOpen(true);
+  };
+
+  const logout = async () => {
+    if (sesi) apiAkun("keluar", { sesi });
+    setUser(null);
+    setSesi(null);
+    lsSet(SESI_KEY, null);
+    setForm((f) => ({ ...f, email: "" }));
+    setAkunOpen(false);
+    flash("Kamu sudah keluar");
+  };
+
+  const submitAkun = async () => {
+    setAerr("");
+    setAinfo("");
+    const email = af.email.trim().toLowerCase();
+    if (akunMode !== "profil" && !EMAIL_RE.test(email))
+      return setAerr("Format email tidak valid.");
+    if (akunMode === "daftar") {
+      if (af.nama.trim().length < 2) return setAerr("Nama wajib diisi.");
+      if (!/^(\+?62|0)8\d{7,12}$/.test(af.wa.replace(/[\s-]/g, "")))
+        return setAerr("Nomor WhatsApp tidak valid (contoh: 0812xxxxxxx).");
+    }
+    if (akunMode === "daftar" || akunMode === "reset") {
+      if (af.pass.length < 8) return setAerr("Password minimal 8 karakter.");
+      if (af.pass !== af.pass2) return setAerr("Konfirmasi password tidak sama.");
+    }
+    if (akunMode === "masuk" && !af.pass) return setAerr("Isi password.");
+    if (akunMode === "reset" && !/^\d{6}$/.test(af.kode.trim()))
+      return setAerr("Kode terdiri dari 6 angka.");
+
+    setAbusy(true);
+    try {
+      if (akunMode === "lupa") {
+        const r = await apiAkun("lupa", { email });
+        if (r.ok) {
+          setAkunMode("reset");
+          setAinfo("Jika email terdaftar, kode 6 digit sudah dikirim. Cek juga folder spam.");
+        } else setAerr(pesanAkun(r));
+        return;
+      }
+      let pass;
+      try {
+        pass = await hashPassword(email, af.pass);
+      } catch (_) {
+        return setAerr("Browser kamu tidak mendukung pembuatan akun aman. Coba browser lain.");
+      }
+      let r;
+      if (akunMode === "daftar")
+        r = await apiAkun("daftar", {
+          email,
+          pass,
+          nama: af.nama.trim(),
+          wa: af.wa,
+          promo: !!af.promo,
+        });
+      else if (akunMode === "reset")
+        r = await apiAkun("reset", { email, pass, kode: af.kode.trim() });
+      else r = await apiAkun("masuk", { email, pass });
+      if (r.ok) loggedIn(r);
+      else setAerr(pesanAkun(r));
+    } finally {
+      setAbusy(false);
+    }
+  };
+
+  const togglePromo = async (v) => {
+    setUser((u) => ({ ...u, promo: v }));
+    apiAkun("promo", { sesi, promo: v });
+  };
+
+  const hapusAlamat = async () => {
+    const r = await apiAkun("hapus_alamat", { sesi });
+    if (r.ok) {
+      setUser((u) => ({ ...u, alamat: "", kecamatan: "", kota: "", provinsi: "", kodePos: "", lokasi: null }));
+      flash("Alamat tersimpan dihapus");
+    } else flash(pesanAkun(r));
+  };
+
   const closeAll = () => {
     setCheckout(false);
     setOrder(null);
@@ -716,6 +979,26 @@ function App() {
             <a href="#tentang" className="hover:underline">
               Tentang Kami
             </a>
+            <button
+              onClick={() => openAkun("masuk")}
+              className="flex items-center gap-1.5 p-2 hover:underline"
+              aria-label="Akun"
+            >
+              <svg
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
+                <circle cx="12" cy="8" r="4" />
+                <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" />
+              </svg>
+              <span className="hidden sm:inline max-w-[120px] truncate">
+                {user ? `Hi, ${(user.nama || "").split(" ")[0]}` : "Masuk / Daftar"}
+              </span>
+            </button>
             <button
               onClick={() => setCartOpen(true)}
               className="relative p-2"
@@ -1036,6 +1319,296 @@ function App() {
         </div>
       </aside>
 
+      {/* Akun pelanggan */}
+      {akunOpen && (
+        <div
+          className="fixed inset-0 z-[70] bg-black/60 overflow-auto p-4"
+          onClick={() => setAkunOpen(false)}
+        >
+          <div
+            className="bg-[#f6f4ee] max-w-3xl mx-auto mt-6 md:mt-16 p-5 md:p-8 relative"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              onClick={() => setAkunOpen(false)}
+              className="absolute top-3 right-4 text-2xl leading-none"
+              aria-label="Tutup"
+            >
+              ×
+            </button>
+
+            {akunMode === "profil" && user ? (
+              <div>
+                <div className="text-xs tracking-[0.3em] text-neutral-500">AKUN SAYA</div>
+                <h2 className="text-2xl font-black mt-1">{user.nama}</h2>
+                <div className="text-sm text-neutral-600 mt-1">{user.email}</div>
+                <div className="text-sm text-neutral-600">{user.wa}</div>
+
+                <h3 className="text-xs font-bold tracking-widest mt-6 mb-2">
+                  ALAMAT PENGIRIMAN TERSIMPAN
+                </h3>
+                {user.alamat ? (
+                  <div className="border border-neutral-300 bg-white p-3 text-sm leading-relaxed">
+                    {user.alamat}, {user.kecamatan}, {user.kota}, {user.provinsi}{" "}
+                    {user.kodePos}
+                    <div className="mt-2">
+                      <button onClick={hapusAlamat} className="text-xs underline text-neutral-600">
+                        Hapus alamat tersimpan
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-sm text-neutral-500 border border-dashed border-neutral-400 p-3">
+                    Belum ada alamat tersimpan. Alamat akan tersimpan saat kamu checkout
+                    (centang "Simpan alamat ini di akun saya").
+                  </p>
+                )}
+
+                <label className="flex items-start gap-2 mt-5 text-sm cursor-pointer">
+                  <input
+                    type="checkbox"
+                    className="mt-1"
+                    checked={!!user.promo}
+                    onChange={(e) => togglePromo(e.target.checked)}
+                  />
+                  <span>
+                    Kirimi saya info promo &amp; produk baru INYATIGA lewat email/WhatsApp
+                  </span>
+                </label>
+
+                <div className="flex gap-3 mt-6">
+                  <Btn
+                    onClick={() => setAkunOpen(false)}
+                    className="bg-black text-white"
+                  >
+                    LANJUT BELANJA
+                  </Btn>
+                  <Btn onClick={logout} className="border border-black">
+                    KELUAR
+                  </Btn>
+                </div>
+              </div>
+            ) : akunMode === "masuk" ? (
+              <div className="grid md:grid-cols-2 gap-8">
+                <div>
+                  <h2 className="text-xl font-black tracking-tight">RETURNING CUSTOMERS</h2>
+                  <p className="text-sm text-neutral-600 mt-1">
+                    Masuk untuk checkout lebih cepat dengan alamat tersimpan.
+                  </p>
+                  <div className="space-y-3 mt-4">
+                    <input
+                      className={inp}
+                      type="email"
+                      autoComplete="email"
+                      placeholder="Email"
+                      value={af.email}
+                      onChange={(e) => setAf({ ...af, email: e.target.value })}
+                    />
+                    <input
+                      className={inp}
+                      type="password"
+                      autoComplete="current-password"
+                      placeholder="Password"
+                      value={af.pass}
+                      onChange={(e) => setAf({ ...af, pass: e.target.value })}
+                      onKeyDown={(e) => e.key === "Enter" && submitAkun()}
+                    />
+                  </div>
+                  {aerr && <p className="text-sm text-red-700 mt-3">{aerr}</p>}
+                  <Btn
+                    onClick={submitAkun}
+                    disabled={abusy}
+                    className="w-full mt-4 bg-black text-white"
+                  >
+                    {abusy ? "MEMPROSES…" : "MASUK"}
+                  </Btn>
+                  <button
+                    onClick={() => {
+                      setAerr("");
+                      setAkunMode("lupa");
+                    }}
+                    className="text-sm underline mt-3"
+                  >
+                    Lupa password?
+                  </button>
+                </div>
+                <div className="md:border-l md:border-neutral-300 md:pl-8">
+                  <h2 className="text-xl font-black tracking-tight">NEW CUSTOMERS</h2>
+                  <p className="text-sm text-neutral-700 mt-1">
+                    Sign up to save your shipping details for a quick checkout in the future.
+                  </p>
+                  <p className="text-sm text-neutral-500 mt-2">
+                    Daftar gratis pakai email. Alamat pengirimanmu tersimpan, jadi
+                    checkout berikutnya tinggal klik.
+                  </p>
+                  <Btn
+                    onClick={() => {
+                      setAerr("");
+                      setAkunMode("daftar");
+                    }}
+                    className="w-full mt-4 border border-black"
+                  >
+                    BUAT AKUN
+                  </Btn>
+                </div>
+              </div>
+            ) : akunMode === "daftar" ? (
+              <div className="max-w-md">
+                <h2 className="text-xl font-black tracking-tight">NEW CUSTOMERS</h2>
+                <p className="text-sm text-neutral-600 mt-1">
+                  Sign up to save your shipping details for a quick checkout in the future.
+                </p>
+                <div className="space-y-3 mt-4">
+                  <input
+                    className={inp}
+                    autoComplete="name"
+                    placeholder="Nama Lengkap"
+                    value={af.nama}
+                    onChange={(e) => setAf({ ...af, nama: e.target.value })}
+                  />
+                  <input
+                    className={inp}
+                    type="email"
+                    autoComplete="email"
+                    placeholder="Email"
+                    value={af.email}
+                    onChange={(e) => setAf({ ...af, email: e.target.value })}
+                  />
+                  <input
+                    className={inp}
+                    inputMode="tel"
+                    autoComplete="tel"
+                    placeholder="Nomor WhatsApp"
+                    value={af.wa}
+                    onChange={(e) => setAf({ ...af, wa: e.target.value })}
+                  />
+                  <input
+                    className={inp}
+                    type="password"
+                    autoComplete="new-password"
+                    placeholder="Password (min. 8 karakter)"
+                    value={af.pass}
+                    onChange={(e) => setAf({ ...af, pass: e.target.value })}
+                  />
+                  <input
+                    className={inp}
+                    type="password"
+                    autoComplete="new-password"
+                    placeholder="Ulangi password"
+                    value={af.pass2}
+                    onChange={(e) => setAf({ ...af, pass2: e.target.value })}
+                    onKeyDown={(e) => e.key === "Enter" && submitAkun()}
+                  />
+                </div>
+                <label className="flex items-start gap-2 mt-4 text-sm cursor-pointer">
+                  <input
+                    type="checkbox"
+                    className="mt-1"
+                    checked={af.promo}
+                    onChange={(e) => setAf({ ...af, promo: e.target.checked })}
+                  />
+                  <span>
+                    (Opsional) Saya bersedia menerima info promo &amp; produk baru INYATIGA
+                    lewat email/WhatsApp. Bisa berhenti kapan saja.
+                  </span>
+                </label>
+                <p className="text-xs text-neutral-500 mt-3">
+                  Data kamu dipakai untuk memproses pesanan dan layanan akun INYATIGA.
+                  Password disimpan dalam bentuk terenkripsi (hash), tidak bisa dibaca kami.
+                </p>
+                {aerr && <p className="text-sm text-red-700 mt-3">{aerr}</p>}
+                <Btn
+                  onClick={submitAkun}
+                  disabled={abusy}
+                  className="w-full mt-4 bg-black text-white"
+                >
+                  {abusy ? "MEMPROSES…" : "DAFTAR"}
+                </Btn>
+                <button
+                  onClick={() => {
+                    setAerr("");
+                    setAkunMode("masuk");
+                  }}
+                  className="text-sm underline mt-3"
+                >
+                  Sudah punya akun? Masuk
+                </button>
+              </div>
+            ) : (
+              <div className="max-w-md">
+                <h2 className="text-xl font-black tracking-tight">
+                  {akunMode === "lupa" ? "LUPA PASSWORD" : "ATUR PASSWORD BARU"}
+                </h2>
+                <p className="text-sm text-neutral-600 mt-1">
+                  {akunMode === "lupa"
+                    ? "Masukkan email akunmu, kami kirim kode 6 digit."
+                    : "Masukkan kode dari email dan password barumu."}
+                </p>
+                {ainfo && <p className="text-sm text-[#4a4f3a] font-bold mt-3">{ainfo}</p>}
+                <div className="space-y-3 mt-4">
+                  <input
+                    className={inp}
+                    type="email"
+                    autoComplete="email"
+                    placeholder="Email"
+                    value={af.email}
+                    onChange={(e) => setAf({ ...af, email: e.target.value })}
+                  />
+                  {akunMode === "reset" && (
+                    <>
+                      <input
+                        className={inp}
+                        inputMode="numeric"
+                        maxLength={6}
+                        placeholder="Kode 6 digit"
+                        value={af.kode}
+                        onChange={(e) =>
+                          setAf({ ...af, kode: e.target.value.replace(/\D/g, "").slice(0, 6) })
+                        }
+                      />
+                      <input
+                        className={inp}
+                        type="password"
+                        autoComplete="new-password"
+                        placeholder="Password baru (min. 8 karakter)"
+                        value={af.pass}
+                        onChange={(e) => setAf({ ...af, pass: e.target.value })}
+                      />
+                      <input
+                        className={inp}
+                        type="password"
+                        autoComplete="new-password"
+                        placeholder="Ulangi password baru"
+                        value={af.pass2}
+                        onChange={(e) => setAf({ ...af, pass2: e.target.value })}
+                      />
+                    </>
+                  )}
+                </div>
+                {aerr && <p className="text-sm text-red-700 mt-3">{aerr}</p>}
+                <Btn
+                  onClick={submitAkun}
+                  disabled={abusy}
+                  className="w-full mt-4 bg-black text-white"
+                >
+                  {abusy ? "MEMPROSES…" : akunMode === "lupa" ? "KIRIM KODE" : "SIMPAN PASSWORD"}
+                </Btn>
+                <button
+                  onClick={() => {
+                    setAerr("");
+                    setAinfo("");
+                    setAkunMode("masuk");
+                  }}
+                  className="text-sm underline mt-3"
+                >
+                  Kembali ke Masuk
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Checkout */}
       {checkout && (
         <div className="fixed inset-0 z-[60] bg-[#f6f4ee] overflow-auto">
@@ -1050,6 +1623,33 @@ function App() {
                     Kembali
                   </button>
                 </div>
+                {user ? (
+                  <div className="mb-5 border border-neutral-300 bg-white p-3 text-sm flex flex-wrap items-center justify-between gap-2">
+                    <span>
+                      Masuk sebagai <b>{user.email}</b>
+                    </span>
+                    {user.alamat && (
+                      <button
+                        onClick={() => applyProfile(user, true)}
+                        className="underline font-bold"
+                      >
+                        Pakai alamat tersimpan
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <div className="mb-5 border border-dashed border-neutral-400 p-3 text-sm">
+                    <b>Sudah punya akun?</b>{" "}
+                    <button onClick={() => openAkun("masuk")} className="underline">
+                      Masuk
+                    </button>{" "}
+                    untuk mengisi data otomatis. <b>New customer?</b>{" "}
+                    <button onClick={() => openAkun("daftar")} className="underline">
+                      Daftar
+                    </button>{" "}
+                    agar alamat tersimpan untuk checkout berikutnya.
+                  </div>
+                )}
                 <h3 className="text-xs font-bold tracking-widest mb-3">
                   DATA PEMBELI
                 </h3>
@@ -1079,6 +1679,25 @@ function App() {
                     />
                     {errs.wa && (
                       <p className="text-xs text-red-700 mt-1">{errs.wa}</p>
+                    )}
+                  </div>
+                  <div>
+                    <input
+                      className={inp}
+                      type="email"
+                      inputMode="email"
+                      autoComplete="email"
+                      placeholder={
+                        user
+                          ? "Email"
+                          : "Email (opsional, untuk konfirmasi pesanan)"
+                      }
+                      value={user ? user.email : form.email}
+                      readOnly={!!user}
+                      onChange={(e) => setForm({ ...form, email: e.target.value })}
+                    />
+                    {errs.email && (
+                      <p className="text-xs text-red-700 mt-1">{errs.email}</p>
                     )}
                   </div>
                 </div>
@@ -1232,6 +1851,17 @@ function App() {
                   </div>
                 </div>
 
+                {user && (
+                  <label className="flex items-start gap-2 mt-4 text-sm cursor-pointer">
+                    <input
+                      type="checkbox"
+                      className="mt-1"
+                      checked={saveAddr}
+                      onChange={(e) => setSaveAddr(e.target.checked)}
+                    />
+                    <span>Simpan alamat ini di akun saya untuk checkout berikutnya</span>
+                  </label>
+                )}
                 <h3 className="text-xs font-bold tracking-widest mt-8 mb-3">
                   KURIR PENGIRIMAN
                 </h3>
@@ -1453,6 +2083,8 @@ function App() {
                 <p className="text-sm text-neutral-600 mt-2">
                   Terima kasih, {order.form.nama}! Selesaikan pembayaran lalu
                   kirim bukti lewat WhatsApp agar pesanan segera kami proses.
+                  {(user?.email || order.form.email) &&
+                    ` Rincian pesanan juga dikirim ke ${user?.email || order.form.email}.`}
                 </p>
                 <div className="bg-white border border-neutral-300 p-4 mt-5 text-sm space-y-1">
                   {order.items.map((i) => (
