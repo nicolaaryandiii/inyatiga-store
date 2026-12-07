@@ -246,6 +246,7 @@ function sendOrderToSheet(o) {
     provinsi: o.alamatLengkap.provinsi,
     kodePos: o.form.kodePos,
     items: o.items.map((i) => `${i.name} (${i.size}) x${i.qty}`).join("\n"),
+    itemsData: o.items.map((i) => ({ id: i.id, size: i.size, qty: i.qty })),
     jumlahItem: o.items.reduce((s, i) => s + i.qty, 0),
     subtotal: o.subtotal,
     kurir: o.courier,
@@ -267,6 +268,31 @@ function sendOrderToSheet(o) {
     }).catch(() => {});
   } catch (_) {
     /* abaikan: pesanan tetap bisa dikonfirmasi via WhatsApp */
+  }
+}
+
+/* =====================================================================
+   STOK PRODUK (dari sheet "Stok" di Google Sheets, lewat Web App yang sama)
+   Peta stok: { "idProduk|ukuran": sisa }. Jika stok gagal dimuat atau
+   produk/ukuran belum diisi di sheet, dianggap tidak dibatasi.
+   ===================================================================== */
+const STOCK_LOW = 3; // tampilkan "Sisa N" bila sisa <= angka ini
+const stockKey = (id, size) => `${id}|${size}`;
+
+async function fetchStock() {
+  if (!ORDER_WEBHOOK_URL) return null;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 8000);
+  try {
+    const res = await fetch(`${ORDER_WEBHOOK_URL}?action=stok&t=${Date.now()}`, {
+      signal: ctrl.signal,
+    });
+    const j = await res.json();
+    return j && j.ok && j.stok && typeof j.stok === "object" ? j.stok : null;
+  } catch (_) {
+    return null;
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -363,6 +389,19 @@ function QR() {
   );
 }
 
+// Keterangan stok kecil di bawah ukuran
+function StockNote({ sisa, habis }) {
+  if (habis)
+    return <div className="text-xs font-bold text-red-700 mt-2">Stok habis</div>;
+  if (sisa <= STOCK_LOW)
+    return (
+      <div className="text-xs font-bold text-[#8a5a00] mt-2">
+        Sisa {sisa} — hampir habis
+      </div>
+    );
+  return null;
+}
+
 function Btn({ className = "", ...p }) {
   return (
     <button
@@ -387,6 +426,30 @@ function App() {
   const [errs, setErrs] = useState({});
   const [order, setOrder] = useState(null);
   const [copied, setCopied] = useState(false);
+  const [stock, setStock] = useState(null);
+  const [checking, setChecking] = useState(false);
+
+  const refreshStock = async () => {
+    const s = await fetchStock();
+    if (s) setStock(s);
+    return s;
+  };
+  useEffect(() => {
+    refreshStock();
+    const t = setInterval(refreshStock, 60000);
+    return () => clearInterval(t);
+  }, []);
+  useEffect(() => {
+    if (cartOpen || checkout) refreshStock();
+  }, [cartOpen, checkout]);
+
+  // Sisa stok satu ukuran; Infinity = tidak dibatasi / belum diketahui
+  const left = (id, size) => {
+    const v = stock ? stock[stockKey(id, size)] : undefined;
+    return typeof v === "number" ? v : Infinity;
+  };
+  const soldOut = (p, size) => left(p.id, size) <= 0;
+  const allOut = (p) => p.sizes.every((s) => soldOut(p, s));
 
   const list = useMemo(
     () => PRODUCTS.filter((p) => cat === "Semua" || p.cat === cat),
@@ -394,7 +457,11 @@ function App() {
   );
   const count = cart.reduce((s, i) => s + i.qty, 0);
   const subtotal = cart.reduce((s, i) => s + i.qty * i.price, 0);
-  const sizeOf = (p) => sizes[p.id] || p.sizes[0];
+  const sizeOf = (p) => {
+    const pick = sizes[p.id];
+    if (pick && !soldOut(p, pick)) return pick;
+    return p.sizes.find((s) => !soldOut(p, s)) || pick || p.sizes[0];
+  };
 
   // --- Wilayah (dropdown bertingkat) ---
   const provs = useWilayah("provinces");
@@ -450,6 +517,10 @@ function App() {
   const add = (p) => {
     const size = sizeOf(p),
       key = p.id + "-" + size;
+    const sisa = left(p.id, size);
+    if (sisa <= 0) return flash("Maaf, stok habis");
+    const inCart = cart.find((i) => i.key === key)?.qty || 0;
+    if (inCart + 1 > sisa) return flash(`Stok tinggal ${sisa}`);
     setCart((c) =>
       c.find((i) => i.key === key)
         ? c.map((i) => (i.key === key ? { ...i, qty: i.qty + 1 } : i))
@@ -472,12 +543,18 @@ function App() {
     flash("Ditambahkan ke keranjang");
   };
 
-  const chg = (key, d) =>
+  const chg = (key, d) => {
+    if (d > 0) {
+      const it = cart.find((i) => i.key === key);
+      if (it && it.qty + d > left(it.id, it.size))
+        return flash(`Stok tinggal ${left(it.id, it.size)}`);
+    }
     setCart((c) =>
       c
         .map((i) => (i.key === key ? { ...i, qty: i.qty + d } : i))
         .filter((i) => i.qty > 0)
     );
+  };
 
   const del = (key) => setCart((c) => c.filter((i) => i.key !== key));
 
@@ -498,7 +575,8 @@ function App() {
     setTimeout(() => setCopied(false), 1800);
   };
 
-  const confirm = () => {
+  const confirm = async () => {
+    if (checking) return;
     const e = {};
     if (!form.nama.trim()) e.nama = "Nama wajib diisi";
     if (!/^(\+?62|0)8\d{7,12}$/.test(form.wa.replace(/[\s-]/g, "")))
@@ -513,6 +591,27 @@ function App() {
     if (addressReady && !selectedCourier) e.kurir = "Pilih kurir pengiriman";
     setErrs(e);
     if (Object.keys(e).length) return;
+
+    // Cek stok terbaru tepat sebelum order dibuat
+    setChecking(true);
+    const fresh = await refreshStock();
+    setChecking(false);
+    if (fresh) {
+      const kurang = cart.filter((i) => {
+        const v = fresh[stockKey(i.id, i.size)];
+        return typeof v === "number" && i.qty > v;
+      });
+      if (kurang.length) {
+        const pesan = kurang
+          .map((i) => {
+            const v = fresh[stockKey(i.id, i.size)];
+            return `${i.name} (${i.size}): ${v <= 0 ? "habis" : "sisa " + v}`;
+          })
+          .join("; ");
+        setErrs({ stok: `Stok berubah — ${pesan}. Sesuaikan keranjang dulu.` });
+        return;
+      }
+    }
 
     const no = generateOrderNumber("INY");
     const newOrder = {
@@ -707,9 +806,13 @@ function App() {
                   {p.sizes.map((s) => (
                     <button
                       key={s}
+                      disabled={soldOut(p, s)}
+                      title={soldOut(p, s) ? "Habis" : undefined}
                       onClick={() => setSizes({ ...sizes, [p.id]: s })}
                       className={`w-9 h-8 text-xs font-bold border ${
-                        sizeOf(p) === s
+                        soldOut(p, s)
+                          ? "border-neutral-300 text-neutral-400 line-through cursor-not-allowed bg-neutral-100"
+                          : sizeOf(p) === s
                           ? "bg-black text-white border-black"
                           : "border-neutral-400"
                       }`}
@@ -719,11 +822,13 @@ function App() {
                   ))}
                 </div>
               )}
+              <StockNote sisa={left(p.id, sizeOf(p))} habis={allOut(p)} />
               <Btn
                 onClick={() => add(p)}
+                disabled={allOut(p)}
                 className="mt-3 bg-black text-white hover:bg-neutral-800"
               >
-                TAMBAH KE KERANJANG
+                {allOut(p) ? "STOK HABIS" : "TAMBAH KE KERANJANG"}
               </Btn>
             </div>
           ))}
@@ -803,9 +908,13 @@ function App() {
                 {detail.sizes.map((s) => (
                   <button
                     key={s}
+                    disabled={soldOut(detail, s)}
+                    title={soldOut(detail, s) ? "Habis" : undefined}
                     onClick={() => setSizes({ ...sizes, [detail.id]: s })}
                     className={`min-w-[40px] h-9 px-2 text-xs font-bold border ${
-                      sizeOf(detail) === s
+                      soldOut(detail, s)
+                        ? "border-neutral-300 text-neutral-400 line-through cursor-not-allowed bg-neutral-100"
+                        : sizeOf(detail) === s
                         ? "bg-black text-white border-black"
                         : "border-neutral-400"
                     }`}
@@ -814,11 +923,16 @@ function App() {
                   </button>
                 ))}
               </div>
+              <StockNote
+                sisa={left(detail.id, sizeOf(detail))}
+                habis={allOut(detail)}
+              />
               <Btn
                 onClick={() => add(detail)}
+                disabled={allOut(detail)}
                 className="mt-6 bg-black text-white"
               >
-                TAMBAH KE KERANJANG
+                {allOut(detail) ? "STOK HABIS" : "TAMBAH KE KERANJANG"}
               </Btn>
             </div>
           </div>
@@ -866,6 +980,13 @@ function App() {
                   Ukuran: {i.size}
                 </div>
                 <div className="text-sm mt-1">{rp(i.price)}</div>
+                {i.qty > left(i.id, i.size) && (
+                  <div className="text-xs text-red-700 font-bold mt-1">
+                    {left(i.id, i.size) <= 0
+                      ? "Stok habis — hapus dari keranjang"
+                      : `Stok tinggal ${left(i.id, i.size)} — kurangi jumlah`}
+                  </div>
+                )}
                 <div className="flex items-center justify-between mt-2">
                   <div className="flex items-center border border-neutral-400">
                     <button
@@ -877,7 +998,8 @@ function App() {
                     <span className="w-8 text-center text-sm">{i.qty}</span>
                     <button
                       onClick={() => chg(i.key, 1)}
-                      className="w-8 h-8 font-bold"
+                      disabled={i.qty >= left(i.id, i.size)}
+                      className="w-8 h-8 font-bold disabled:opacity-30"
                     >
                       +
                     </button>
@@ -1311,11 +1433,15 @@ function App() {
                     <span>{rp(total)}</span>
                   </div>
                 </div>
+                {errs.stok && (
+                  <p className="text-sm text-red-700 mt-4 font-bold">{errs.stok}</p>
+                )}
                 <Btn
                   onClick={confirm}
+                  disabled={checking}
                   className="w-full mt-6 bg-black text-white"
                 >
-                  KONFIRMASI PESANAN
+                  {checking ? "MEMERIKSA STOK…" : "KONFIRMASI PESANAN"}
                 </Btn>
               </>
             ) : (
