@@ -229,7 +229,8 @@ const CATS = ["Semua", "Headwear", "Apparel", "Aksesoris"];
    Selama masih kosong, pengiriman ke Sheets nonaktif dan checkout
    tetap berjalan normal. ORDER_TOKEN harus sama dengan TOKEN di Code.gs.
    ===================================================================== */
-const ORDER_WEBHOOK_URL = "";
+const ORDER_WEBHOOK_URL =
+  "https://script.google.com/macros/s/AKfycbztIvSvwPnts41FGWzksXVD5LcXICiYISqTpNSctKpjwFEraSgW5DZ6eZHLV0IkZPm7/exec";
 const ORDER_TOKEN = "25a3ea1e8215a5be0740fa6f";
 
 function sendOrderToSheet(o) {
