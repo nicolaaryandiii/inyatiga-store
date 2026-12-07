@@ -254,6 +254,7 @@ function sendOrderToSheet(o) {
     kurir: o.courier,
     ongkirTarif: o.ongkirBase,
     subsidi: o.subsidy,
+    kodeUnik: o.kodeUnik || 0,
     ongkir: o.ongkir,
     total: o.total,
     metode: o.pay === "qris" ? "QRIS" : `Transfer ${BANK.bank}`,
@@ -384,6 +385,32 @@ function pesanAkun(r) {
   }
 }
 
+/* =====================================================================
+   GRATIS ONGKIR & KODE UNIK PEMBAYARAN
+   - Subtotal produk di atas FREE_ONGKIR_MIN => ongkir Rp0 untuk semua provinsi
+     (tarif kurir tetap dicatat sebagai subsidi yang ditanggung INYATIGA).
+   - Kode unik 1-99 ditambahkan ke total supaya mutasi rekening mudah dicocokkan.
+   ===================================================================== */
+const FREE_ONGKIR_MIN = 560000;
+
+function acakKodeUnik() {
+  try {
+    const a = new Uint32Array(1);
+    crypto.getRandomValues(a);
+    return (a[0] % 99) + 1;
+  } catch (_) {
+    return Math.floor(Math.random() * 99) + 1;
+  }
+}
+
+function hitungBiaya({ subtotal, courier, kodeUnik }) {
+  const free = !!courier && subtotal > FREE_ONGKIR_MIN;
+  const ongkir = courier ? (free ? 0 : courier.fee) : 0;
+  const subsidy = courier ? (free ? courier.base : courier.subsidy) : 0;
+  const kode = subtotal > 0 ? kodeUnik : 0;
+  return { free, ongkir, subsidy, kode, total: subtotal + ongkir + kode };
+}
+
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
 
 // Generator nomor order unik format #INY-YYYYMMDD-XXX
@@ -479,6 +506,19 @@ function QR() {
   );
 }
 
+// Peringatan kode unik pembayaran (wajib)
+function KodeUnikNote({ kode }) {
+  if (!kode) return null;
+  const dua = String(kode).padStart(2, "0");
+  return (
+    <div className="mt-3 border-2 border-black bg-[#fff7cc] p-3 text-left text-xs leading-relaxed">
+      <b>KODE UNIK WAJIB.</b> Nominal sudah termasuk kode unik <b>{dua}</b> di 2 digit
+      terakhir. Bayar <b>TEPAT</b> sesuai nominal di atas (jangan dibulatkan) agar
+      pembayaran bisa dicek otomatis dan pesananmu cepat diproses.
+    </div>
+  );
+}
+
 // Keterangan stok kecil di bawah ukuran
 function StockNote({ sisa, habis }) {
   if (habis)
@@ -534,6 +574,10 @@ function App() {
   const [ainfo, setAinfo] = useState("");
   const [abusy, setAbusy] = useState(false);
   const [saveAddr, setSaveAddr] = useState(true);
+  const [kodeUnik, setKodeUnik] = useState(acakKodeUnik);
+  useEffect(() => {
+    if (checkout) setKodeUnik(acakKodeUnik()); // kode baru tiap checkout dibuka
+  }, [checkout]);
   const [loc, setLoc] = useState(EMPTY_LOC);
   const [courier, setCourier] = useState("JNE");
   const [pay, setPay] = useState("qris");
@@ -639,8 +683,10 @@ function App() {
     options.find((o) => o.id === courier && o.available) ||
     options.find((o) => o.available) ||
     null;
-  const ongkir = selectedCourier ? selectedCourier.fee : 0;
-  const total = subtotal + (cart.length ? ongkir : 0);
+  const biaya = hitungBiaya({ subtotal, courier: selectedCourier, kodeUnik });
+  const ongkir = biaya.ongkir;
+  const total = biaya.total;
+  const sisaGratis = FREE_ONGKIR_MIN - subtotal;
 
   const flash = (m) => {
     setToast(m);
@@ -755,7 +801,9 @@ function App() {
       subtotal,
       ongkir,
       ongkirBase: selectedCourier.base,
-      subsidy: selectedCourier.subsidy,
+      subsidy: biaya.subsidy,
+      gratisOngkir: biaya.free,
+      kodeUnik: biaya.kode,
       total,
       courier: selectedCourier.label,
       pay,
@@ -829,9 +877,12 @@ function App() {
       `Subtotal Produk: ${rp(o.subtotal)}`,
       `Berat (estimasi): ${(o.beratGram / 1000).toFixed(2)} kg`,
       `Kurir (${o.courier}): ${rp(o.ongkirBase)}`,
-      ...(o.subsidy > 0 ? [`Subsidi Ongkir: -${rp(o.subsidy)}`] : []),
+      ...(o.subsidy > 0
+        ? [`${o.gratisOngkir ? "GRATIS ONGKIR" : "Subsidi Ongkir"}: -${rp(o.subsidy)}`]
+        : []),
       `Ongkir Dibayar: ${rp(o.ongkir)}`,
-      `*TOTAL BAYAR: ${rp(o.total)}*`,
+      ...(o.kodeUnik > 0 ? [`Kode Unik: +${rp(o.kodeUnik)}`] : []),
+      `*TOTAL BAYAR: ${rp(o.total)}* (sudah termasuk kode unik, wajib transfer sesuai nominal)`,
       "",
       `Metode Bayar: ${metodeBayar}`,
       "Status: Menunggu verifikasi (Bukti transfer terlampir)",
@@ -1302,6 +1353,19 @@ function App() {
           className="p-4 border-t border-neutral-300"
           style={{ paddingBottom: "calc(1rem + env(safe-area-inset-bottom,0px))" }}
         >
+          {subtotal > 0 && (
+            <div
+              className={`text-xs font-bold mb-3 p-2 ${
+                subtotal > FREE_ONGKIR_MIN
+                  ? "bg-[#4a4f3a] text-white"
+                  : "bg-[#e6e2d3] text-neutral-700"
+              }`}
+            >
+              {subtotal > FREE_ONGKIR_MIN
+                ? "Gratis ongkir ke seluruh Indonesia!"
+                : `Belanja di atas ${rp(FREE_ONGKIR_MIN)} gratis ongkir ke seluruh Indonesia. Tambah lebih dari ${rp(sisaGratis)} lagi.`}
+            </div>
+          )}
           <div className="flex justify-between font-bold mb-3">
             <span>Subtotal</span>
             <span>{rp(subtotal)}</span>
@@ -1909,16 +1973,22 @@ function App() {
                         </span>
                         {c.available && (
                           <span className="text-sm font-bold text-right">
-                            {c.subsidy > 0 && (
+                            {(c.subsidy > 0 || biaya.free) && (
                               <span className="block text-xs font-normal text-neutral-400 line-through">
                                 {rp(c.base)}
                               </span>
                             )}
-                            {rp(c.fee)}
-                            {c.subsidy > 0 && (
+                            {biaya.free ? "Rp0" : rp(c.fee)}
+                            {biaya.free ? (
                               <span className="block text-[11px] font-bold text-[#4a4f3a]">
-                                Subsidi {rp(c.subsidy)}
+                                GRATIS ONGKIR
                               </span>
+                            ) : (
+                              c.subsidy > 0 && (
+                                <span className="block text-[11px] font-bold text-[#4a4f3a]">
+                                  Subsidi {rp(c.subsidy)}
+                                </span>
+                              )
                             )}
                           </span>
                         )}
@@ -1968,6 +2038,7 @@ function App() {
                     <div className="text-2xl font-black mt-1">
                       {addressReady ? rp(total) : "—"}
                     </div>
+                    {addressReady && <KodeUnikNote kode={biaya.kode} />}
                     {!addressReady && (
                       <p className="text-xs text-neutral-500">
                         Lengkapi alamat dan pilih kurir untuk melihat total bayar.
@@ -2023,6 +2094,7 @@ function App() {
                       Total transfer:{" "}
                       <b>{addressReady ? rp(total) : "— (lengkapi alamat dulu)"}</b>
                     </div>
+                    {addressReady && <KodeUnikNote kode={biaya.kode} />}
                   </div>
                 )}
 
@@ -2045,10 +2117,16 @@ function App() {
                         <span>Ongkir ({selectedCourier.label})</span>
                         <span>{rp(selectedCourier.base)}</span>
                       </div>
-                      {selectedCourier.subsidy > 0 && (
+                      {biaya.subsidy > 0 && (
                         <div className="flex justify-between text-[#4a4f3a] font-bold">
-                          <span>Subsidi Ongkir</span>
-                          <span>−{rp(selectedCourier.subsidy)}</span>
+                          <span>{biaya.free ? "Gratis Ongkir" : "Subsidi Ongkir"}</span>
+                          <span>−{rp(biaya.subsidy)}</span>
+                        </div>
+                      )}
+                      {biaya.kode > 0 && (
+                        <div className="flex justify-between">
+                          <span>Kode unik pembayaran</span>
+                          <span>+{rp(biaya.kode)}</span>
                         </div>
                       )}
                     </>
@@ -2101,8 +2179,14 @@ function App() {
                   </div>
                   {order.subsidy > 0 && (
                     <div className="flex justify-between text-[#4a4f3a] font-bold">
-                      <span>Subsidi Ongkir</span>
+                      <span>{order.gratisOngkir ? "Gratis Ongkir" : "Subsidi Ongkir"}</span>
                       <span>−{rp(order.subsidy)}</span>
+                    </div>
+                  )}
+                  {order.kodeUnik > 0 && (
+                    <div className="flex justify-between">
+                      <span>Kode unik pembayaran</span>
+                      <span>+{rp(order.kodeUnik)}</span>
                     </div>
                   )}
                   <div className="text-xs text-neutral-500 pt-1">
@@ -2114,6 +2198,7 @@ function App() {
                     <span>Total Bayar</span>
                     <span>{rp(order.total)}</span>
                   </div>
+                  <KodeUnikNote kode={order.kodeUnik} />
                   <div className="text-xs text-neutral-500 pt-1">
                     Metode:{" "}
                     {order.pay === "qris"
