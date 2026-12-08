@@ -1468,6 +1468,19 @@ function App() {
           </svg>
           <span className="text-sm font-semibold">@inyatiga</span>
         </a>
+        <div className="mb-3">
+          <a href="/syarat-ketentuan" className="underline hover:text-white">
+            Syarat &amp; Ketentuan
+          </a>
+          <span className="mx-2">·</span>
+          <a href="/syarat-ketentuan#privasi" className="underline hover:text-white">
+            Kebijakan Privasi
+          </a>
+          <span className="mx-2">·</span>
+          <a href="/syarat-ketentuan#pengembalian" className="underline hover:text-white">
+            Retur &amp; Penukaran
+          </a>
+        </div>
         <div>© 2026 INYATIGA. Crafted gear for outdoor lives.</div>
       </footer>
 
@@ -1854,8 +1867,26 @@ function App() {
                   </span>
                 </label>
                 <p className="text-xs text-neutral-500 mt-3">
-                  Data kamu dipakai untuk memproses pesanan dan layanan akun INYATIGA.
-                  Password disimpan dalam bentuk terenkripsi (hash), tidak bisa dibaca kami.
+                  Dengan mendaftar, kamu menyetujui{" "}
+                  <a
+                    href="/syarat-ketentuan"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline font-bold"
+                  >
+                    Syarat &amp; Ketentuan
+                  </a>{" "}
+                  serta{" "}
+                  <a
+                    href="/syarat-ketentuan#privasi"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline font-bold"
+                  >
+                    Kebijakan Privasi
+                  </a>{" "}
+                  INYATIGA. Password disimpan dalam bentuk terenkripsi (hash), tidak bisa
+                  dibaca kami.
                 </p>
                 {aerr && <p className="text-sm text-red-700 mt-3">{aerr}</p>}
                 <Btn
@@ -2531,6 +2562,18 @@ function App() {
                     <span>{rp(total)}</span>
                   </div>
                 </div>
+                <p className="text-xs text-neutral-500 mt-4">
+                  Dengan menekan Konfirmasi Pesanan, kamu menyetujui{" "}
+                  <a
+                    href="/syarat-ketentuan"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline font-bold text-neutral-700"
+                  >
+                    Syarat &amp; Ketentuan
+                  </a>{" "}
+                  INYATIGA, termasuk kewajiban membayar sesuai nominal dengan kode unik.
+                </p>
                 {errs.stok && (
                   <p className="text-sm text-red-700 mt-4 font-bold">{errs.stok}</p>
                 )}
@@ -2635,3 +2678,13 @@ function App() {
 }
 
 export default App;
+// Dipakai halaman Syarat & Ketentuan agar angka & kontak selalu sama dengan toko
+export {
+  WA,
+  WA_TAMPIL,
+  waHref,
+  BANK,
+  FREE_ONGKIR_MIN,
+  INSTANT_SUBSIDY,
+  INSTANT_SUBSIDY_THRESHOLD,
+};
