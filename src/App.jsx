@@ -1396,6 +1396,10 @@ function App() {
             Pilih topik di bawah, pesan template akan terisi otomatis di WhatsApp.
             Tinggal lengkapi bagian [dalam kurung], lalu kirim.
           </p>
+          <p className="text-sm text-[#f6f4ee] mt-3">
+            <b>Jam operasional:</b> setiap hari 08.00–22.00 WITA. Di luar jam
+            tersebut balasan bisa lebih lambat.
+          </p>
           <a
             href={waHref("Halo INYATIGA 👋")}
             target="_blank"
