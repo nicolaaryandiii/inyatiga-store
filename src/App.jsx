@@ -1192,6 +1192,16 @@ function App() {
     }
   };
 
+  const kirimVerifikasi = async () => {
+    const r = await apiAkun("kirim_verifikasi", { sesi });
+    if (r.ok && r.sudah) {
+      setUser((u) => ({ ...u, verified: true }));
+      flash("Email sudah terverifikasi");
+    } else if (r.ok && r.terkirim) flash("Link verifikasi dikirim ke email kamu");
+    else if (r.ok) flash("Link baru saja dikirim. Cek inbox/spam, coba lagi 10 menit lagi.");
+    else flash(pesanAkun(r));
+  };
+
   const togglePromo = async (v) => {
     setUser((u) => ({ ...u, promo: v }));
     apiAkun("promo", { sesi, promo: v });
@@ -1657,7 +1667,22 @@ function App() {
               <div>
                 <div className="text-xs tracking-[0.3em] text-neutral-500">AKUN SAYA</div>
                 <h2 className="text-2xl font-black mt-1">{user.nama}</h2>
-                <div className="text-sm text-neutral-600 mt-1">{user.email}</div>
+                <div className="text-sm text-neutral-600 mt-1">
+                  {user.email}{" "}
+                  {user.verified ? (
+                    <span className="text-[#4a4f3a] font-bold">· terverifikasi</span>
+                  ) : (
+                    <span className="text-[#8a5a00] font-bold">· belum terverifikasi</span>
+                  )}
+                </div>
+                {!user.verified && (
+                  <div className="mt-2 text-xs border border-[#8a5a00] bg-[#fff7cc] p-2">
+                    Cek inbox (atau folder spam) untuk link verifikasi email.{" "}
+                    <button onClick={kirimVerifikasi} className="underline font-bold">
+                      Kirim ulang link
+                    </button>
+                  </div>
+                )}
                 <div className="text-sm text-neutral-600">{user.wa}</div>
 
                 <h3 className="text-xs font-bold tracking-widest mt-6 mb-2">
