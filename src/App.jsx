@@ -255,6 +255,8 @@ function sendOrderToSheet(o) {
     ongkirTarif: o.ongkirBase,
     subsidi: o.subsidy,
     kodeUnik: o.kodeUnik || 0,
+    voucher: o.voucher || "",
+    diskon: o.diskon || 0,
     ongkir: o.ongkir,
     total: o.total,
     metode: o.pay === "qris" ? "QRIS" : `Transfer ${BANK.bank}`,
@@ -403,12 +405,39 @@ function acakKodeUnik() {
   }
 }
 
-function hitungBiaya({ subtotal, courier, kodeUnik }) {
-  const free = !!courier && subtotal > FREE_ONGKIR_MIN;
+// diskon = potongan voucher dari subtotal produk. Gratis ongkir dinilai dari belanja SETELAH diskon.
+function hitungBiaya({ subtotal, diskon = 0, courier, kodeUnik }) {
+  const net = Math.max(0, subtotal - diskon);
+  const free = !!courier && net > FREE_ONGKIR_MIN;
   const ongkir = courier ? (free ? 0 : courier.fee) : 0;
   const subsidy = courier ? (free ? courier.base : courier.subsidy) : 0;
   const kode = subtotal > 0 ? kodeUnik : 0;
-  return { free, ongkir, subsidy, kode, total: subtotal + ongkir + kode };
+  return { free, net, ongkir, subsidy, kode, total: net + ongkir + kode };
+}
+
+// Cek voucher ke server (GET, hasilnya dibaca langsung)
+async function cekVoucherApi(kode, subtotal, wa) {
+  if (!ORDER_WEBHOOK_URL) return { ok: false, pesan: "Voucher belum aktif." };
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 15000);
+  try {
+    const q = new URLSearchParams({
+      action: "voucher",
+      kode,
+      subtotal: String(subtotal),
+      wa: wa || "",
+      t: String(Date.now()),
+    });
+    const res = await fetch(`${ORDER_WEBHOOK_URL}?${q}`, { signal: ctrl.signal });
+    const j = await res.json();
+    return j && typeof j === "object"
+      ? j
+      : { ok: false, pesan: "Voucher tidak bisa dicek sekarang." };
+  } catch (_) {
+    return { ok: false, error: "jaringan", pesan: "Tidak bisa terhubung. Coba lagi." };
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
@@ -575,8 +604,15 @@ function App() {
   const [abusy, setAbusy] = useState(false);
   const [saveAddr, setSaveAddr] = useState(true);
   const [kodeUnik, setKodeUnik] = useState(acakKodeUnik);
+  const [vInput, setVInput] = useState("");
+  const [voucher, setVoucher] = useState(null); // {kode, diskon, deskripsi}
+  const [vMsg, setVMsg] = useState("");
+  const [vBusy, setVBusy] = useState(false);
   useEffect(() => {
     if (checkout) setKodeUnik(acakKodeUnik()); // kode baru tiap checkout dibuka
+    if (!checkout) {
+      setVMsg("");
+    }
   }, [checkout]);
   const [loc, setLoc] = useState(EMPTY_LOC);
   const [courier, setCourier] = useState("JNE");
@@ -683,10 +719,11 @@ function App() {
     options.find((o) => o.id === courier && o.available) ||
     options.find((o) => o.available) ||
     null;
-  const biaya = hitungBiaya({ subtotal, courier: selectedCourier, kodeUnik });
+  const diskon = voucher ? voucher.diskon : 0;
+  const biaya = hitungBiaya({ subtotal, diskon, courier: selectedCourier, kodeUnik });
   const ongkir = biaya.ongkir;
   const total = biaya.total;
-  const sisaGratis = FREE_ONGKIR_MIN - subtotal;
+  const sisaGratis = FREE_ONGKIR_MIN - (subtotal - diskon);
 
   const flash = (m) => {
     setToast(m);
@@ -755,7 +792,7 @@ function App() {
   };
 
   const confirm = async () => {
-    if (checking) return;
+    if (checking || vBusy || !cart.length) return;
     const e = {};
     if (!form.nama.trim()) e.nama = "Nama wajib diisi";
     if (!/^(\+?62|0)8\d{7,12}$/.test(form.wa.replace(/[\s-]/g, "")))
@@ -794,6 +831,24 @@ function App() {
       }
     }
 
+    // Cek ulang voucher tepat sebelum order dibuat
+    if (voucher) {
+      setChecking(true);
+      const rv = await cekVoucherApi(voucher.kode, subtotal, form.wa);
+      setChecking(false);
+      if (rv.ok && rv.diskon !== voucher.diskon) {
+        setVoucher({ ...voucher, diskon: rv.diskon });
+        setErrs({ voucher: "Potongan voucher berubah. Periksa total lalu konfirmasi lagi." });
+        return;
+      }
+      if (!rv.ok && rv.error !== "jaringan") {
+        setVoucher(null);
+        setVMsg(`Voucher ${voucher.kode} dilepas: ${rv.pesan}`);
+        setErrs({ voucher: "Voucher tidak berlaku lagi. Periksa total lalu konfirmasi lagi." });
+        return;
+      }
+    }
+
     const no = generateOrderNumber("INY");
     const newOrder = {
       no,
@@ -803,6 +858,8 @@ function App() {
       ongkirBase: selectedCourier.base,
       subsidy: biaya.subsidy,
       gratisOngkir: biaya.free,
+      voucher: voucher ? voucher.kode : "",
+      diskon: voucher ? voucher.diskon : 0,
       kodeUnik: biaya.kode,
       total,
       courier: selectedCourier.label,
@@ -834,6 +891,8 @@ function App() {
       });
     }
     setCart([]);
+    setVoucher(null);
+    setVMsg("");
   };
 
   const waLink = (o) => {
@@ -881,6 +940,7 @@ function App() {
         ? [`${o.gratisOngkir ? "GRATIS ONGKIR" : "Subsidi Ongkir"}: -${rp(o.subsidy)}`]
         : []),
       `Ongkir Dibayar: ${rp(o.ongkir)}`,
+      ...(o.diskon > 0 ? [`Voucher ${o.voucher}: -${rp(o.diskon)}`] : []),
       ...(o.kodeUnik > 0 ? [`Kode Unik: +${rp(o.kodeUnik)}`] : []),
       `*TOTAL BAYAR: ${rp(o.total)}* (sudah termasuk kode unik, wajib transfer sesuai nominal)`,
       "",
@@ -892,6 +952,49 @@ function App() {
 
     return `https://wa.me/${WA}?text=${encodeURIComponent(pesan)}`;
   };
+
+  // --- Voucher ---
+  const pasangVoucher = async () => {
+    const kode = vInput.trim().toUpperCase();
+    if (!kode) return setVMsg("Masukkan kode voucher.");
+    setVBusy(true);
+    setVMsg("");
+    const r = await cekVoucherApi(kode, subtotal, form.wa);
+    setVBusy(false);
+    if (r.ok) {
+      setVoucher({ kode: r.kode, diskon: r.diskon, deskripsi: r.deskripsi || "" });
+      setVInput("");
+    } else {
+      setVMsg(r.pesan || "Kode voucher tidak valid.");
+    }
+  };
+  const lepasVoucher = () => {
+    setVoucher(null);
+    setVMsg("");
+  };
+
+  // Belanja berubah (hapus/ubah jumlah): hitung ulang voucher yang terpasang
+  useEffect(() => {
+    if (!voucher) return undefined;
+    if (subtotal === 0) {
+      setVoucher(null);
+      return undefined;
+    }
+    let batal = false;
+    setVBusy(true);
+    cekVoucherApi(voucher.kode, subtotal, form.wa).then((r) => {
+      if (batal) return;
+      setVBusy(false);
+      if (r.ok) setVoucher((v) => (v ? { ...v, diskon: r.diskon } : v));
+      else if (r.error !== "jaringan") {
+        setVoucher(null);
+        setVMsg(`Voucher ${voucher.kode} dilepas: ${r.pesan}`);
+      }
+    });
+    return () => {
+      batal = true;
+    };
+  }, [subtotal]);
 
   // --- Akun ---
   const applyProfile = (p, overwrite = false) => {
@@ -1715,6 +1818,113 @@ function App() {
                   </div>
                 )}
                 <h3 className="text-xs font-bold tracking-widest mb-3">
+                  PESANAN KAMU ({count})
+                </h3>
+                <div className="border border-neutral-300 bg-white divide-y divide-neutral-200">
+                  {cart.length === 0 && (
+                    <div className="p-4 text-sm text-neutral-500 text-center">
+                      Keranjang kosong.{" "}
+                      <button onClick={closeAll} className="underline font-bold">
+                        Kembali belanja
+                      </button>
+                    </div>
+                  )}
+                  {cart.map((i) => (
+                    <div key={i.key} className="flex gap-3 p-3">
+                      <div className="w-16 shrink-0">
+                        <Img
+                          p={{ name: i.name, tone: i.tone, cat: i.cat, img: i.img }}
+                        />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="text-sm font-bold leading-snug">{i.name}</div>
+                        <div className="text-xs text-neutral-500 mt-0.5">
+                          Ukuran: {i.size} · {rp(i.price)}
+                        </div>
+                        {i.qty > left(i.id, i.size) && (
+                          <div className="text-xs text-red-700 font-bold mt-1">
+                            {left(i.id, i.size) <= 0
+                              ? "Stok habis. Hapus dari pesanan."
+                              : `Stok tinggal ${left(i.id, i.size)}. Kurangi jumlah.`}
+                          </div>
+                        )}
+                        <div className="flex items-center justify-between mt-2">
+                          <div className="flex items-center border border-neutral-400">
+                            <button
+                              onClick={() => chg(i.key, -1)}
+                              className="w-8 h-8 font-bold"
+                              aria-label="Kurangi"
+                            >
+                              −
+                            </button>
+                            <span className="w-8 text-center text-sm">{i.qty}</span>
+                            <button
+                              onClick={() => chg(i.key, 1)}
+                              disabled={i.qty >= left(i.id, i.size)}
+                              className="w-8 h-8 font-bold disabled:opacity-30"
+                              aria-label="Tambah"
+                            >
+                              +
+                            </button>
+                          </div>
+                          <button
+                            onClick={() => del(i.key)}
+                            className="text-xs underline text-neutral-600"
+                          >
+                            Hapus
+                          </button>
+                        </div>
+                      </div>
+                      <div className="text-sm font-bold whitespace-nowrap">
+                        {rp(i.price * i.qty)}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="mt-3 border border-neutral-300 bg-white p-3">
+                  <div className="text-xs font-bold tracking-widest mb-2">KODE VOUCHER</div>
+                  {voucher ? (
+                    <div className="flex items-center justify-between gap-3 text-sm">
+                      <div>
+                        <b>{voucher.kode}</b> terpasang. Hemat <b>{rp(voucher.diskon)}</b>
+                        {voucher.deskripsi && (
+                          <div className="text-xs text-neutral-500">{voucher.deskripsi}</div>
+                        )}
+                      </div>
+                      <button onClick={lepasVoucher} className="text-xs underline shrink-0">
+                        Lepas
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex gap-2">
+                      <input
+                        className={`${inp} min-w-0 uppercase`}
+                        placeholder="Masukkan kode voucher"
+                        autoCapitalize="characters"
+                        value={vInput}
+                        onChange={(e) => {
+                          setVInput(e.target.value.toUpperCase());
+                          setVMsg("");
+                        }}
+                        onKeyDown={(e) => e.key === "Enter" && pasangVoucher()}
+                      />
+                      <Btn
+                        onClick={pasangVoucher}
+                        disabled={vBusy || !cart.length}
+                        className="bg-black text-white shrink-0"
+                      >
+                        {vBusy ? "…" : "PAKAI"}
+                      </Btn>
+                    </div>
+                  )}
+                  {vMsg && <p className="text-xs text-red-700 mt-2">{vMsg}</p>}
+                  {errs.voucher && (
+                    <p className="text-xs text-red-700 mt-2 font-bold">{errs.voucher}</p>
+                  )}
+                </div>
+
+                <h3 className="text-xs font-bold tracking-widest mt-8 mb-3">
                   DATA PEMBELI
                 </h3>
                 <div className="space-y-3">
@@ -2111,6 +2321,12 @@ function App() {
                     <span>Subtotal</span>
                     <span>{rp(subtotal)}</span>
                   </div>
+                  {voucher && (
+                    <div className="flex justify-between text-[#4a4f3a] font-bold">
+                      <span>Voucher {voucher.kode}</span>
+                      <span>−{rp(voucher.diskon)}</span>
+                    </div>
+                  )}
                   {selectedCourier ? (
                     <>
                       <div className="flex justify-between">
@@ -2146,10 +2362,14 @@ function App() {
                 )}
                 <Btn
                   onClick={confirm}
-                  disabled={checking}
+                  disabled={checking || vBusy || !cart.length}
                   className="w-full mt-6 bg-black text-white"
                 >
-                  {checking ? "MEMERIKSA STOK…" : "KONFIRMASI PESANAN"}
+                  {checking
+                    ? "MEMERIKSA…"
+                    : vBusy
+                      ? "MENGHITUNG VOUCHER…"
+                      : "KONFIRMASI PESANAN"}
                 </Btn>
               </>
             ) : (
@@ -2181,6 +2401,12 @@ function App() {
                     <div className="flex justify-between text-[#4a4f3a] font-bold">
                       <span>{order.gratisOngkir ? "Gratis Ongkir" : "Subsidi Ongkir"}</span>
                       <span>−{rp(order.subsidy)}</span>
+                    </div>
+                  )}
+                  {order.diskon > 0 && (
+                    <div className="flex justify-between text-[#4a4f3a] font-bold">
+                      <span>Voucher {order.voucher}</span>
+                      <span>−{rp(order.diskon)}</span>
                     </div>
                   )}
                   {order.kodeUnik > 0 && (
