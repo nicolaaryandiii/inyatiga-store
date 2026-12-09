@@ -709,50 +709,10 @@ function Galeri({ p }) {
   );
 }
 
-function QR() {
-  const n = 25,
-    cells = [];
-  const fin = (x, y) =>
-    [[0, 0], [n - 7, 0], [0, n - 7]].some(
-      ([a, b]) => x >= a && x < a + 7 && y >= b && y < b + 7
-    );
-  for (let y = 0; y < n; y++) {
-    for (let x = 0; x < n; x++) {
-      let on;
-      if (fin(x, y)) {
-        const [a, b] = [[0, 0], [n - 7, 0], [0, n - 7]].find(
-          ([a, b]) => x >= a && x < a + 7 && y >= b && y < b + 7
-        );
-        const dx = x - a,
-          dy = y - b;
-        on =
-          dx === 0 ||
-          dx === 6 ||
-          dy === 0 ||
-          dy === 6 ||
-          (dx >= 2 && dx <= 4 && dy >= 2 && dy <= 4);
-      } else {
-        on = ((x * 7 + y * 13 + x * y) % 5) < 2;
-      }
-      if (on) {
-        cells.push(
-          <rect key={x + "-" + y} x={x} y={y} width="1" height="1" />
-        );
-      }
-    }
-  }
-  return (
-    <svg
-      viewBox={`-1 -1 ${n + 2} ${n + 2}`}
-      className="w-48 h-48 bg-white"
-      fill="#111"
-    >
-      {cells}
-    </svg>
-  );
-}
+// QRIS asli INYATIGA SHOP (statis: pembeli mengetik nominal sendiri)
+const QRIS_IMG = "/qris-inyatiga.png";
+const QRIS_NAMA = "INYATIGA SHOP";
 
-// Peringatan kode unik pembayaran (wajib)
 function KodeUnikNote({ kode }) {
   if (!kode) return null;
   const dua = String(kode).padStart(2, "0");
@@ -1213,7 +1173,7 @@ function App() {
 
     const metodeBayar =
       o.pay === "qris"
-        ? "QRIS a.n. INYATIGA"
+        ? `QRIS a.n. ${QRIS_NAMA}`
         : `Transfer Bank ${BANK.bank} (${BANK.no} a.n. ${BANK.nama})`;
 
     const pesan = [
@@ -2696,11 +2656,20 @@ function App() {
 
                 {pay === "qris" && (
                   <div className="mt-4 bg-white border border-neutral-300 p-5 text-center">
-                    <div className="flex justify-center">
-                      <QR />
-                    </div>
+                    <img
+                      src={QRIS_IMG}
+                      alt={`QRIS ${QRIS_NAMA}`}
+                      className="mx-auto w-full max-w-[320px] h-auto bg-white"
+                    />
+                    <a
+                      href={QRIS_IMG}
+                      download="QRIS-INYATIGA.png"
+                      className="inline-block mt-2 text-xs underline underline-offset-4 hover:text-[#d63a25]"
+                    >
+                      Simpan gambar QRIS (untuk bayar dari HP yang sama)
+                    </a>
                     <div className="mt-3 text-sm font-bold">
-                      Scan QRIS a.n. INYATIGA
+                      Scan QRIS a.n. {QRIS_NAMA}
                     </div>
                     <div className="text-2xl font-black mt-1">
                       {siapBayar ? rp(total) : "—"}
@@ -2717,17 +2686,19 @@ function App() {
                         mendukung QRIS.
                       </li>
                       <li>
-                        Scan kode QR di atas dan pastikan nominal sesuai total
-                        bayar.
+                        Scan kode QR di atas (atau unggah gambar QRIS yang
+                        disimpan), pastikan nama merchant <b>{QRIS_NAMA}</b>.
+                      </li>
+                      <li>
+                        Ketik nominal <b>tepat</b> sesuai total bayar di atas,
+                        termasuk kode unik di 2 digit terakhir.
                       </li>
                       <li>
                         Simpan bukti pembayaran, lalu kirim lewat WhatsApp setelah
                         konfirmasi pesanan.
                       </li>
                     </ol>
-                    <p className="text-[11px] text-neutral-400 mt-3">
-                      *QR ini hanya placeholder. Ganti dengan QRIS asli INYATIGA.
-                    </p>
+
                   </div>
                 )}
                 {pay === "bank" && (
