@@ -287,9 +287,11 @@ const PRODUCTS = [
     price: 185000,
     sizes: ["All Size"],
     desc: "Topi six-panel nylon crinkle, ringan, cepat kering, strap adjustable. Cocok untuk lari jalan raya maupun trail.",
+    images: ["/produk/rnt-hat-front.png"],
   },
   {
     id: 2,
+    hidden: true, // disembunyikan dulu; hapus baris ini untuk menampilkan lagi
     name: 'Running Tee "LONG WAY HOME"',
     cat: "Apparel",
     price: 165000,
@@ -298,6 +300,7 @@ const PRODUCTS = [
   },
   {
     id: 3,
+    hidden: true, // disembunyikan dulu; hapus baris ini untuk menampilkan lagi
     name: "Trail Shorts 2-in-1",
     cat: "Apparel",
     price: 245000,
@@ -306,6 +309,7 @@ const PRODUCTS = [
   },
   {
     id: 4,
+    hidden: true, // disembunyikan dulu; hapus baris ini untuk menampilkan lagi
     name: "Utility Totebag",
     cat: "Aksesoris",
     price: 95000,
@@ -314,6 +318,7 @@ const PRODUCTS = [
   },
   {
     id: 5,
+    hidden: true, // disembunyikan dulu; hapus baris ini untuk menampilkan lagi
     name: "Raglan Long Sleeve Jersey",
     cat: "Apparel",
     price: 275000,
@@ -322,6 +327,7 @@ const PRODUCTS = [
   },
   {
     id: 6,
+    hidden: true, // disembunyikan dulu; hapus baris ini untuk menampilkan lagi
     name: "Ziplock Gear Pouch",
     cat: "Aksesoris",
     price: 55000,
@@ -346,7 +352,12 @@ PRODUCTS.forEach((p) => {
   p.images = p.images || [];
 });
 
-const CATS = ["Semua", "Headwear", "Apparel", "Aksesoris"];
+// Produk yang tampil di toko (produk dengan `hidden: true` tidak dijual sementara)
+const VISIBLE = PRODUCTS.filter((p) => !p.hidden);
+// Menu kategori hanya untuk kategori yang punya produk tampil
+const CATS = ["Semua", ...["Headwear", "Apparel", "Aksesoris"].filter((c) =>
+  VISIBLE.some((p) => p.cat === c)
+)];
 
 // Routing sederhana tanpa library: "/" = katalog, "/produk/<slug>" = halaman produk
 function parseRoute() {
@@ -803,7 +814,7 @@ function App() {
       if (!Array.isArray(raw)) return [];
       return raw
         .map((i) => {
-          const p = PRODUCTS.find((x) => x.id === i.id);
+          const p = VISIBLE.find((x) => x.id === i.id);
           if (!p || !p.sizes.includes(i.size)) return null;
           const qty = Math.max(1, Math.min(99, Math.floor(Number(i.qty) || 1)));
           return itemKeranjang(p, i.size, qty);
@@ -829,7 +840,7 @@ function App() {
     return () => window.removeEventListener("popstate", onPop);
   }, []);
   const produk =
-    route.page === "produk" ? PRODUCTS.find((p) => p.slug === route.slug) || null : null;
+    route.page === "produk" ? VISIBLE.find((p) => p.slug === route.slug) || null : null;
   useEffect(() => {
     document.title = produk
       ? `${produk.name} | INYATIGA`
@@ -938,7 +949,7 @@ function App() {
   const allOut = (p) => p.sizes.every((s) => soldOut(p, s));
 
   const list = useMemo(
-    () => PRODUCTS.filter((p) => cat === "Semua" || p.cat === cat),
+    () => VISIBLE.filter((p) => cat === "Semua" || p.cat === cat),
     [cat]
   );
   const count = cart.reduce((s, i) => s + i.qty, 0);
@@ -1650,16 +1661,18 @@ function App() {
               </div>
             </div>
 
+            {VISIBLE.length > 1 && (
             <section className="mt-24">
               <h2 className="text-[12px] md:text-sm tracking-[0.2em] uppercase mb-8">
                 Produk lainnya
               </h2>
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-4 md:gap-x-8 gap-y-12">
-                {PRODUCTS.filter((p) => p.id !== produk.id)
+                {VISIBLE.filter((p) => p.id !== produk.id)
                   .slice(0, 4)
                   .map(kartuProduk)}
               </div>
             </section>
+            )}
           </main>
         ) : (
           <main className="max-w-7xl mx-auto px-4 md:px-8 py-24 text-center">
