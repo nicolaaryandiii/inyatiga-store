@@ -1,0 +1,2 @@
+Data wilayah: Kepmendagri No 300.2.2-2430 Tahun 2025, diolah dari github.com/cahyadsn/wilayah (MIT License, (c) 2017-2025 Cahya DSN).
+Dibuat ulang dengan skrip; jangan edit manual.

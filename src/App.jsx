@@ -103,11 +103,13 @@ const BANK = { bank: "BCA", no: "0273002003", nama: "Nicola Aryandi Putra" };
 
 /* =====================================================================
    WILAYAH INDONESIA (Provinsi -> Kota/Kabupaten -> Kecamatan)
-   Data diambil dari API wilayah publik (static JSON, tanpa API key).
-   Jika API gagal dimuat, Provinsi memakai daftar cadangan di bawah dan
-   Kota/Kecamatan berubah menjadi isian teks supaya checkout tetap jalan.
+   Data disimpan sendiri di public/wilayah/ (Kepmendagri No 300.2.2-2430
+   Tahun 2025, 38 provinsi, 514 kab/kota, 7.285 kecamatan), jadi tidak
+   bergantung pada API pihak lain. Jika file gagal dimuat (mis. koneksi
+   putus), Provinsi memakai daftar cadangan dan Kota/Kecamatan berubah
+   menjadi isian teks supaya checkout tetap jalan.
    ===================================================================== */
-const WILAYAH_API = "https://emsifa.github.io/api-wilayah-indonesia/api";
+const WILAYAH_API = "/wilayah";
 const wilayahCache = {};
 
 async function fetchWilayah(path) {
@@ -941,6 +943,23 @@ function App() {
   const provList = provManual ? FALLBACK_PROVINCES : provs.data;
 
   const pick = (list, v) => list.find((o) => optKey(o) === v) || null;
+  // Alamat tersimpan dari versi data lama: cocokkan ulang berdasarkan nama
+  const samaNama = (a, b) => (a || "").toUpperCase().trim() === (b || "").toUpperCase().trim();
+  useEffect(() => {
+    if (!loc.prov || !provs.data.length || pick(provs.data, optKey(loc.prov))) return;
+    const m = provs.data.find((o) => samaNama(o.name, loc.prov.name));
+    if (m) setLoc((l) => ({ ...l, prov: m }));
+  }, [provs.data]);
+  useEffect(() => {
+    if (!loc.kota || !kotas.data.length || pick(kotas.data, optKey(loc.kota))) return;
+    const m = kotas.data.find((o) => samaNama(o.name, loc.kota.name));
+    setLoc((l) => ({ ...l, kota: m || null, kec: m ? l.kec : null }));
+  }, [kotas.data]);
+  useEffect(() => {
+    if (!loc.kec || !kecs.data.length || pick(kecs.data, optKey(loc.kec))) return;
+    const m = kecs.data.find((o) => samaNama(o.name, loc.kec.name));
+    setLoc((l) => ({ ...l, kec: m || null }));
+  }, [kecs.data]);
   const onProv = (e) =>
     setLoc({ prov: pick(provList, e.target.value), kota: null, kec: null });
   const onKota = (e) =>
@@ -2347,8 +2366,8 @@ function App() {
                 </h3>
                 {provManual && (
                   <p className="text-xs text-neutral-600 bg-neutral-100 p-3 mb-3">
-                    Data wilayah belum bisa dimuat. Pilih provinsi, lalu isi kota
-                    dan kecamatan secara manual.
+                    Daftar wilayah belum bisa dimuat (periksa koneksi). Pilih
+                    provinsi, lalu isi kota dan kecamatan secara manual.
                   </p>
                 )}
                 <div className="space-y-3">
