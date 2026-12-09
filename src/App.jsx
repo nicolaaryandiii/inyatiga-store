@@ -227,6 +227,22 @@ const INSTANT_SUBSIDY = 15000; // potongan untuk pembeli
 const WEIGHT_GRAM = { 1: 150, 2: 220, 3: 300, 4: 250, 5: 300, 6: 80 };
 const PACKING_GRAM = 100;
 
+// Ambil di Toko: tanpa ongkir, tidak butuh alamat pengiriman.
+// Alamat pengambilan dikonfirmasi admin lewat WhatsApp.
+const PICKUP_ID = "Pickup";
+const PICKUP_LABEL = "Ambil di Toko";
+const PICKUP_OPTION = {
+  id: PICKUP_ID,
+  label: PICKUP_LABEL,
+  est: "Konfirmasi Admin untuk alamat pengambilan",
+  base: 0,
+  subsidy: 0,
+  fee: 0,
+  available: true,
+  note: "",
+  pickup: true,
+};
+
 function getShippingOptions({ prov, kota, kec, billableKg }) {
   const zone = zoneOf(prov, kota);
   const regular = REGULAR_COURIERS.map((c) => {
@@ -978,21 +994,26 @@ function App() {
     loc.kec?.name?.trim()
   );
   const options = useMemo(
-    () =>
-      addressReady
+    () => [
+      ...(addressReady
         ? getShippingOptions({
             prov: loc.prov.name,
             kota: loc.kota.name,
             kec: loc.kec.name,
             billableKg,
           })
-        : [],
+        : []),
+      PICKUP_OPTION,
+    ],
     [addressReady, loc, billableKg]
   );
+  // "Ambil di Toko" hanya terpilih bila dipilih sendiri oleh pembeli
   const selectedCourier =
     options.find((o) => o.id === courier && o.available) ||
-    options.find((o) => o.available) ||
+    (addressReady ? options.find((o) => o.available && !o.pickup) : null) ||
     null;
+  const isPickup = !!selectedCourier?.pickup;
+  const siapBayar = !!selectedCourier; // alamat lengkap + kurir, atau Ambil di Toko
   const diskon = voucher ? voucher.diskon : 0;
   const biaya = hitungBiaya({ subtotal, diskon, courier: selectedCourier, kodeUnik });
   const ongkir = biaya.ongkir;
@@ -1057,16 +1078,19 @@ function App() {
     if (!form.nama.trim()) e.nama = "Nama wajib diisi";
     if (!/^(\+?62|0)8\d{7,12}$/.test(form.wa.replace(/[\s-]/g, "")))
       e.wa = "Nomor WhatsApp tidak valid (contoh: 0812xxxxxxx)";
-    if (form.alamat.trim().length < 10)
-      e.alamat = "Alamat pengiriman wajib diisi (jalan, nomor, RT/RW)";
-    if (!loc.prov) e.prov = "Pilih provinsi";
-    if (!loc.kota?.name?.trim()) e.kota = "Pilih kota/kabupaten";
-    if (!loc.kec?.name?.trim()) e.kec = "Pilih kecamatan";
-    if (!/^\d{5}$/.test(form.kodePos.trim()))
-      e.kodePos = "Kode pos harus 5 digit angka";
+    if (!isPickup) {
+      if (form.alamat.trim().length < 10)
+        e.alamat = "Alamat pengiriman wajib diisi (jalan, nomor, RT/RW)";
+      if (!loc.prov) e.prov = "Pilih provinsi";
+      if (!loc.kota?.name?.trim()) e.kota = "Pilih kota/kabupaten";
+      if (!loc.kec?.name?.trim()) e.kec = "Pilih kecamatan";
+      if (!/^\d{5}$/.test(form.kodePos.trim()))
+        e.kodePos = "Kode pos harus 5 digit angka";
+    }
     if (form.email.trim() && !EMAIL_RE.test(form.email.trim()))
       e.email = "Format email tidak valid";
-    if (addressReady && !selectedCourier) e.kurir = "Pilih kurir pengiriman";
+    if (!selectedCourier)
+      e.kurir = "Lengkapi alamat lalu pilih kurir, atau pilih Ambil di Toko";
     setErrs(e);
     if (Object.keys(e).length) return;
 
@@ -1124,18 +1148,25 @@ function App() {
       total,
       courier: selectedCourier.label,
       pay,
-      form,
+      pickup: isPickup,
+      form: isPickup
+        ? {
+            ...form,
+            alamat: form.alamat.trim() || "AMBIL DI TOKO",
+            kodePos: /^\d{5}$/.test(form.kodePos.trim()) ? form.kodePos.trim() : "",
+          }
+        : form,
       alamatLengkap: {
-        provinsi: toTitle(loc.prov.name),
-        kota: toTitle(loc.kota.name),
-        kecamatan: toTitle(loc.kec.name),
+        provinsi: loc.prov ? toTitle(loc.prov.name) : "-",
+        kota: loc.kota?.name ? toTitle(loc.kota.name) : "-",
+        kecamatan: loc.kec?.name ? toTitle(loc.kec.name) : "-",
       },
       beratGram: totalWeight,
       sesi: user ? sesi : "",
     };
     setOrder(newOrder);
     sendOrderToSheet(newOrder);
-    if (user && saveAddr) {
+    if (user && saveAddr && !isPickup && addressReady) {
       apiAkun("simpan_alamat", {
         sesi,
         nama: form.nama.trim(),
@@ -1183,19 +1214,30 @@ function App() {
       "*DATA PENERIMA*",
       `Nama: ${o.form.nama}`,
       `No. WA: ${o.form.wa}`,
-      `Alamat: ${o.form.alamat}`,
-      `Kecamatan: ${o.alamatLengkap.kecamatan}`,
-      `Kota/Kab: ${o.alamatLengkap.kota}`,
-      `Provinsi: ${o.alamatLengkap.provinsi}`,
-      `Kode Pos: ${o.form.kodePos}`,
+      ...(o.pickup
+        ? [
+            "Pengambilan: *AMBIL DI TOKO*",
+            "Mohon info alamat & waktu pengambilan barang.",
+          ]
+        : [
+            `Alamat: ${o.form.alamat}`,
+            `Kecamatan: ${o.alamatLengkap.kecamatan}`,
+            `Kota/Kab: ${o.alamatLengkap.kota}`,
+            `Provinsi: ${o.alamatLengkap.provinsi}`,
+            `Kode Pos: ${o.form.kodePos}`,
+          ]),
       "",
       "*RINCIAN PESANAN*",
       daftarItem,
       "",
       "*RINGKASAN PEMBAYARAN*",
       `Subtotal Produk: ${rp(o.subtotal)}`,
-      `Berat (estimasi): ${(o.beratGram / 1000).toFixed(2)} kg`,
-      `Kurir (${o.courier}): ${rp(o.ongkirBase)}`,
+      ...(o.pickup
+        ? [`Pengiriman: ${o.courier} (tanpa ongkir)`]
+        : [
+            `Berat (estimasi): ${(o.beratGram / 1000).toFixed(2)} kg`,
+            `Kurir (${o.courier}): ${rp(o.ongkirBase)}`,
+          ]),
       ...(o.subsidy > 0
         ? [`${o.gratisOngkir ? "GRATIS ONGKIR" : "Subsidi Ongkir"}: -${rp(o.subsidy)}`]
         : []),
@@ -2524,19 +2566,20 @@ function App() {
                 <h3 className="text-xs font-bold tracking-widest mt-8 mb-3">
                   KURIR PENGIRIMAN
                 </h3>
-                {!addressReady ? (
-                  <p className="text-sm text-neutral-500 border border-dashed border-neutral-400 p-4">
-                    Pilih Provinsi, Kota, dan Kecamatan untuk melihat tarif ongkir
-                    ke alamatmu.
-                  </p>
-                ) : (
-                  <div className="space-y-2">
-                    <p className="text-xs text-neutral-500">
-                      Berat paket ± {(totalWeight / 1000).toFixed(2)} kg (dihitung{" "}
-                      {billableKg} kg). Tarif berupa estimasi; bila ada selisih
-                      dengan tarif resmi kurir, admin akan konfirmasi lewat
-                      WhatsApp.
-                    </p>
+                <div className="space-y-2">
+                    {!addressReady ? (
+                      <p className="text-sm text-neutral-500 border border-dashed border-neutral-400 p-4">
+                        Pilih Provinsi, Kota, dan Kecamatan untuk melihat tarif ongkir
+                        ke alamatmu.
+                      </p>
+                    ) : (
+                      <p className="text-xs text-neutral-500">
+                        Berat paket ± {(totalWeight / 1000).toFixed(2)} kg (dihitung{" "}
+                        {billableKg} kg). Tarif berupa estimasi; bila ada selisih
+                        dengan tarif resmi kurir, admin akan konfirmasi lewat
+                        WhatsApp.
+                      </p>
+                    )}
                     {options.map((c) => (
                       <label
                         key={c.id}
@@ -2560,13 +2603,23 @@ function App() {
                             <b>{c.label}</b>
                             <br />
                             <span className="text-xs text-neutral-500">
-                              {c.available
-                                ? `Estimasi ${c.est}`
-                                : c.note}
+                              {!c.available
+                                ? c.note
+                                : c.pickup
+                                  ? c.est
+                                  : `Estimasi ${c.est}`}
                             </span>
                           </span>
                         </span>
-                        {c.available && (
+                        {c.available && c.pickup && (
+                          <span className="text-sm font-bold text-right">
+                            Rp0
+                            <span className="block text-[11px] font-bold text-[#d63a25]">
+                              TANPA ONGKIR
+                            </span>
+                          </span>
+                        )}
+                        {c.available && !c.pickup && (
                           <span className="text-sm font-bold text-right">
                             {(c.subsidy > 0 || biaya.free) && (
                               <span className="block text-xs font-normal text-neutral-400 line-through">
@@ -2589,8 +2642,14 @@ function App() {
                         )}
                       </label>
                     ))}
-                  </div>
-                )}
+                    {isPickup && (
+                      <p className="text-xs border border-black bg-[#fce746] p-3">
+                        Alamat pengiriman tidak wajib diisi untuk Ambil di Toko. Setelah
+                        pesanan dikonfirmasi, admin akan mengirimkan alamat dan waktu
+                        pengambilan lewat WhatsApp.
+                      </p>
+                    )}
+                </div>
                 {errs.kurir && (
                   <p className="text-xs text-red-700 mt-1">{errs.kurir}</p>
                 )}
@@ -2631,12 +2690,12 @@ function App() {
                       Scan QRIS a.n. INYATIGA
                     </div>
                     <div className="text-2xl font-black mt-1">
-                      {addressReady ? rp(total) : "—"}
+                      {siapBayar ? rp(total) : "—"}
                     </div>
-                    {addressReady && <KodeUnikNote kode={biaya.kode} />}
-                    {!addressReady && (
+                    {siapBayar && <KodeUnikNote kode={biaya.kode} />}
+                    {!siapBayar && (
                       <p className="text-xs text-neutral-500">
-                        Lengkapi alamat dan pilih kurir untuk melihat total bayar.
+                        Lengkapi alamat dan pilih kurir (atau Ambil di Toko) untuk melihat total bayar.
                       </p>
                     )}
                     <ol className="text-xs text-neutral-600 mt-3 text-left list-decimal pl-5 space-y-1">
@@ -2687,9 +2746,9 @@ function App() {
                     <div className="font-bold">{BANK.nama}</div>
                     <div className="mt-4 pt-3 border-t border-neutral-200 text-sm">
                       Total transfer:{" "}
-                      <b>{addressReady ? rp(total) : "— (lengkapi alamat dulu)"}</b>
+                      <b>{siapBayar ? rp(total) : "— (lengkapi alamat dulu)"}</b>
                     </div>
-                    {addressReady && <KodeUnikNote kode={biaya.kode} />}
+                    {siapBayar && <KodeUnikNote kode={biaya.kode} />}
                   </div>
                 )}
 
@@ -2813,9 +2872,18 @@ function App() {
                     </div>
                   )}
                   <div className="text-xs text-neutral-500 pt-1">
-                    Dikirim ke: {order.form.alamat}, {order.alamatLengkap.kecamatan},{" "}
-                    {order.alamatLengkap.kota}, {order.alamatLengkap.provinsi}{" "}
-                    {order.form.kodePos}
+                    {order.pickup ? (
+                      <>
+                        <b className="text-black">Ambil di Toko.</b> Admin akan
+                        mengonfirmasi alamat dan waktu pengambilan lewat WhatsApp.
+                      </>
+                    ) : (
+                      <>
+                        Dikirim ke: {order.form.alamat}, {order.alamatLengkap.kecamatan},{" "}
+                        {order.alamatLengkap.kota}, {order.alamatLengkap.provinsi}{" "}
+                        {order.form.kodePos}
+                      </>
+                    )}
                   </div>
                   <div className="flex justify-between font-black text-lg">
                     <span>Total Bayar</span>

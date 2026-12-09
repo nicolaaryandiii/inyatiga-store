@@ -125,6 +125,7 @@ const BAGIAN = [
       {
         list: [
           "Pengiriman tersedia ke seluruh Indonesia melalui JNE Reguler dan J&T Express. Kurir Instan hanya tersedia untuk alamat di Kota Samarinda.",
+          "Pembeli juga dapat memilih Ambil di Toko tanpa ongkos kirim. Alamat dan waktu pengambilan dikonfirmasi admin lewat WhatsApp setelah pembayaran terverifikasi.",
           "Ongkos kirim di website dihitung dari alamat tujuan dan perkiraan berat paket. Jika tarif resmi kurir berbeda, admin akan mengonfirmasi lewat WhatsApp sebelum pesanan dikirim.",
           `Gratis ongkir berlaku ke seluruh provinsi di Indonesia untuk belanja produk di atas ${rp(FREE_ONGKIR_MIN)}, dihitung setelah potongan voucher.`,
           `Untuk Kurir Instan dengan tarif di atas ${rp(INSTANT_SUBSIDY_THRESHOLD)}, INYATIGA memberikan subsidi ongkir sebesar ${rp(INSTANT_SUBSIDY)}.`,
