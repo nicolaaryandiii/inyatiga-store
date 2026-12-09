@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 
 const rp = (n) => "Rp" + n.toLocaleString("id-ID");
 const WA = "628115512003";
@@ -268,7 +268,6 @@ const PRODUCTS = [
     cat: "Headwear",
     price: 185000,
     sizes: ["All Size"],
-    tone: "#5b6340",
     desc: "Topi six-panel nylon crinkle, ringan, cepat kering, strap adjustable. Cocok untuk lari jalan raya maupun trail.",
   },
   {
@@ -277,7 +276,6 @@ const PRODUCTS = [
     cat: "Apparel",
     price: 165000,
     sizes: ["S", "M", "L", "XL"],
-    tone: "#d9d5c7",
     desc: "Kaos lari breathable dengan graphic print. Potongan relaxed, nyaman untuk harian maupun long run.",
   },
   {
@@ -286,7 +284,6 @@ const PRODUCTS = [
     cat: "Apparel",
     price: 245000,
     sizes: ["S", "M", "L", "XL"],
-    tone: "#2b2b2b",
     desc: "Celana lari dengan inner tight dan kantong utilitas. Bahan ringan, tahan gesekan.",
   },
   {
@@ -295,7 +292,6 @@ const PRODUCTS = [
     cat: "Aksesoris",
     price: 95000,
     sizes: ["One Size"],
-    tone: "#8a8d80",
     desc: "Totebag canvas tebal dengan kantong dalam. Muat sepatu lari, botol, dan perlengkapan harian.",
   },
   {
@@ -304,7 +300,6 @@ const PRODUCTS = [
     cat: "Apparel",
     price: 275000,
     sizes: ["S", "M", "L", "XL"],
-    tone: "#e6e2d3",
     desc: "Jersey lengan panjang potongan raglan, ventilasi di area punggung. Ideal untuk lari pagi dan trail.",
   },
   {
@@ -313,12 +308,38 @@ const PRODUCTS = [
     cat: "Aksesoris",
     price: 55000,
     sizes: ["One Size"],
-    tone: "#4a4f3a",
     desc: "Pouch transparan tahan air untuk ponsel, kunci, dan gel energi saat berlari.",
   },
 ];
 
+// Slug untuk URL halaman produk: /produk/<slug>
+const slugify = (t) =>
+  t
+    .toLowerCase()
+    .replace(/&/g, " ")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+// FOTO PRODUK: taruh file di folder public/produk/, lalu isi `images`, contoh:
+//   images: ["/produk/cap-1.png", "/produk/cap-2.png", "/produk/cap-3.png"]
+// Foto pertama tampil di katalog; semua foto tampil sebagai slide di halaman produk.
+// Disarankan PNG/WebP tanpa latar (transparan), rasio 4:5 atau persegi.
+PRODUCTS.forEach((p) => {
+  p.slug = p.slug || slugify(p.name);
+  p.images = p.images || [];
+});
+
 const CATS = ["Semua", "Headwear", "Apparel", "Aksesoris"];
+
+// Routing sederhana tanpa library: "/" = katalog, "/produk/<slug>" = halaman produk
+function parseRoute() {
+  const m = window.location.pathname.match(/^\/produk\/([a-z0-9-]+)\/?$/);
+  return m ? { page: "produk", slug: m[1] } : { page: "home" };
+}
+
+// Palet INYATIGA: putih (latar), hitam (teks), merah bekantan (aksen), kuning (blok/tombol)
+const BTN_PRIMARY =
+  "bg-[#fce746] text-black border border-black hover:bg-black hover:text-[#fce746]";
+const BTN_OUTLINE = "border border-black hover:bg-black hover:text-white";
 
 /* =====================================================================
    REKAP ORDER KE GOOGLE SHEETS (via Google Apps Script Web App)
@@ -549,42 +570,112 @@ const generateOrderNumber = (prefix = "INY") => {
   return `#${prefix}-${year}${month}${day}-${randomDigits}`;
 };
 
-function Img({ p, big }) {
-  if (p.img) {
+function Img({ p, big, src }) {
+  const ratio = big ? "aspect-square" : "aspect-[4/5]";
+  const url = src || p.img || (p.images && p.images[0]);
+  if (url) {
     return (
-      <div
-        className={`relative w-full ${big ? "aspect-square" : "aspect-[4/5]"} overflow-hidden bg-neutral-200`}
-      >
+      <div className={`relative w-full ${ratio} overflow-hidden bg-white`}>
         <img
-          src={p.img}
+          src={url}
           alt={p.name || "INYATIGA"}
-          className="w-full h-full object-cover"
+          loading="lazy"
+          className="w-full h-full object-contain"
         />
       </div>
     );
   }
-
-  const dark = ["#5b6340", "#2b2b2b", "#4a4f3a", "#8a8d80"].includes(p.tone);
+  // Placeholder sampai foto produk tersedia
   return (
     <div
-      className={`relative w-full ${big ? "aspect-square" : "aspect-[4/5]"} flex items-end p-4 overflow-hidden`}
-      style={{ background: p.tone, color: dark ? "#f6f4ee" : "#111" }}
+      className={`relative w-full ${ratio} flex items-center justify-center bg-neutral-50 overflow-hidden`}
     >
-      <div
-        className="absolute inset-0 opacity-20"
-        style={{
-          backgroundImage: "radial-gradient(currentColor 1.2px, transparent 1.2px)",
-          backgroundSize: "12px 12px",
-        }}
+      <img
+        src="/logo-bekantan.png"
+        alt=""
+        aria-hidden="true"
+        className="w-1/2 opacity-[0.08] grayscale"
       />
+      {big && (
+        <span className="absolute bottom-3 left-3 font-mono text-[10px] tracking-widest text-neutral-400">
+          FOTO SEGERA HADIR
+        </span>
+      )}
+    </div>
+  );
+}
+
+// Galeri foto halaman produk: geser (swipe) di HP, panah & thumbnail di layar lebar
+function Galeri({ p }) {
+  const imgs = p.images && p.images.length ? p.images : p.img ? [p.img] : [];
+  const [i, setI] = useState(0);
+  const ref = useRef(null);
+  useEffect(() => {
+    setI(0);
+    if (ref.current) ref.current.scrollLeft = 0;
+  }, [p.id]);
+  if (imgs.length === 0) return <Img p={p} big />;
+  const ke = (n) => {
+    const k = (n + imgs.length) % imgs.length;
+    const el = ref.current;
+    if (el) el.scrollTo({ left: k * el.clientWidth, behavior: "smooth" });
+    setI(k);
+  };
+  return (
+    <div>
       <div className="relative">
-        <div className="text-[10px] tracking-[0.3em] opacity-70">
-          {(p.cat || "INYATIGA").toUpperCase()}
+        <div
+          ref={ref}
+          onScroll={(e) => {
+            const el = e.currentTarget;
+            if (el.clientWidth) setI(Math.round(el.scrollLeft / el.clientWidth));
+          }}
+          className="flex overflow-x-auto snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {imgs.map((src, k) => (
+            <div key={src + k} className="w-full shrink-0 snap-center">
+              <Img p={p} big src={src} />
+            </div>
+          ))}
         </div>
-        <div className="text-2xl font-black tracking-tight leading-none">
-          INYATIGA
-        </div>
+        {imgs.length > 1 && (
+          <>
+            <button
+              onClick={() => ke(i - 1)}
+              aria-label="Foto sebelumnya"
+              className="hidden md:flex absolute left-2 top-1/2 -translate-y-1/2 w-10 h-10 items-center justify-center text-2xl hover:text-[#fb452f]"
+            >
+              ‹
+            </button>
+            <button
+              onClick={() => ke(i + 1)}
+              aria-label="Foto berikutnya"
+              className="hidden md:flex absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 items-center justify-center text-2xl hover:text-[#fb452f]"
+            >
+              ›
+            </button>
+            <div className="absolute bottom-3 right-3 font-mono text-[11px] tracking-widest text-neutral-500">
+              {i + 1} / {imgs.length}
+            </div>
+          </>
+        )}
       </div>
+      {imgs.length > 1 && (
+        <div className="flex gap-2 mt-3 overflow-x-auto">
+          {imgs.map((src, k) => (
+            <button
+              key={src + k}
+              onClick={() => ke(k)}
+              aria-label={`Foto ${k + 1}`}
+              className={`w-16 shrink-0 border ${
+                k === i ? "border-black" : "border-transparent opacity-60 hover:opacity-100"
+              }`}
+            >
+              <Img p={p} src={src} />
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -637,7 +728,7 @@ function KodeUnikNote({ kode }) {
   if (!kode) return null;
   const dua = String(kode).padStart(2, "0");
   return (
-    <div className="mt-3 border-2 border-black bg-[#fff7cc] p-3 text-left text-xs leading-relaxed">
+    <div className="mt-3 border border-black bg-[#fce746] p-3 text-left text-xs leading-relaxed text-black">
       <b>KODE UNIK WAJIB.</b> Nominal sudah termasuk kode unik <b>{dua}</b> di 2 digit
       terakhir. Bayar <b>TEPAT</b> sesuai nominal di atas (jangan dibulatkan) agar
       pembayaran bisa dicek otomatis dan pesananmu cepat diproses.
@@ -648,11 +739,15 @@ function KodeUnikNote({ kode }) {
 // Keterangan stok kecil di bawah ukuran
 function StockNote({ sisa, habis }) {
   if (habis)
-    return <div className="text-xs font-bold text-red-700 mt-2">Stok habis</div>;
+    return (
+      <div className="font-mono text-[11px] tracking-widest text-[#d63a25] mt-3">
+        SOLD OUT
+      </div>
+    );
   if (sisa <= STOCK_LOW)
     return (
-      <div className="text-xs font-bold text-[#8a5a00] mt-2">
-        Sisa {sisa} — hampir habis
+      <div className="font-mono text-[11px] tracking-widest text-[#d63a25] mt-3">
+        SISA {sisa}. HAMPIR HABIS
       </div>
     );
   return null;
@@ -667,11 +762,74 @@ function Btn({ className = "", ...p }) {
   );
 }
 
+const CART_KEY = "inyatiga_cart";
+const itemKeranjang = (p, size, qty) => ({
+  key: p.id + "-" + size,
+  id: p.id,
+  name: p.name,
+  price: p.price,
+  size,
+  qty,
+  cat: p.cat,
+  img: p.img || (p.images && p.images[0]),
+  slug: p.slug,
+  weight: WEIGHT_GRAM[p.id] ?? 250,
+});
+
 function App() {
   const [cat, setCat] = useState("Semua");
-  const [cart, setCart] = useState([]);
+  // Keranjang tersimpan di browser agar tidak hilang saat halaman dimuat ulang
+  const [cart, setCart] = useState(() => {
+    try {
+      const raw = JSON.parse(lsGet(CART_KEY) || "[]");
+      if (!Array.isArray(raw)) return [];
+      return raw
+        .map((i) => {
+          const p = PRODUCTS.find((x) => x.id === i.id);
+          if (!p || !p.sizes.includes(i.size)) return null;
+          const qty = Math.max(1, Math.min(99, Math.floor(Number(i.qty) || 1)));
+          return itemKeranjang(p, i.size, qty);
+        })
+        .filter(Boolean);
+    } catch (_) {
+      return [];
+    }
+  });
+  useEffect(() => {
+    lsSet(
+      CART_KEY,
+      cart.length
+        ? JSON.stringify(cart.map(({ id, size, qty }) => ({ id, size, qty })))
+        : null
+    );
+  }, [cart]);
   const [cartOpen, setCartOpen] = useState(false);
-  const [detail, setDetail] = useState(null);
+  const [route, setRoute] = useState(parseRoute);
+  useEffect(() => {
+    const onPop = () => setRoute(parseRoute());
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+  const produk =
+    route.page === "produk" ? PRODUCTS.find((p) => p.slug === route.slug) || null : null;
+  useEffect(() => {
+    document.title = produk
+      ? `${produk.name} | INYATIGA`
+      : "INYATIGA | Road & Trail Running Gear";
+  }, [route.page, route.slug]);
+  const go = (path) => {
+    if (window.location.pathname !== path) window.history.pushState(null, "", path);
+    setRoute(parseRoute());
+    window.scrollTo(0, 0);
+  };
+  const bukaProduk = (p) => {
+    setCartOpen(false);
+    go(`/produk/${p.slug}`);
+  };
+  const bukaKategori = (c) => {
+    setCat(c);
+    go("/");
+  };
   const [sizes, setSizes] = useState({});
   const [checkout, setCheckout] = useState(false);
   const [toast, setToast] = useState("");
@@ -837,21 +995,7 @@ function App() {
     setCart((c) =>
       c.find((i) => i.key === key)
         ? c.map((i) => (i.key === key ? { ...i, qty: i.qty + 1 } : i))
-        : [
-            ...c,
-            {
-              key,
-              id: p.id,
-              name: p.name,
-              price: p.price,
-              size,
-              qty: 1,
-              tone: p.tone,
-              cat: p.cat,
-              img: p.img,
-              weight: WEIGHT_GRAM[p.id] ?? 250,
-            },
-          ]
+        : [...c, itemKeranjang(p, size, 1)]
     );
     flash("Ditambahkan ke keranjang");
   };
@@ -1223,213 +1367,303 @@ function App() {
   const inp =
     "w-full border border-neutral-300 bg-white px-3 py-3 text-sm focus:outline-none focus:border-black";
 
+  const ikonAkun = (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" />
+    </svg>
+  );
+  const ikonCart = (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+      <path d="M6 7h12l-1 13H7L6 7z" />
+      <path d="M9 7a3 3 0 016 0" />
+    </svg>
+  );
+  const navKategori = (cls) =>
+    CATS.map((c) => (
+      <button
+        key={c}
+        onClick={() => bukaKategori(c)}
+        className={`${cls} uppercase border-b-2 ${
+          route.page === "home" && cat === c
+            ? "border-[#fb452f] font-bold"
+            : "border-transparent hover:border-black"
+        }`}
+      >
+        {c}
+      </button>
+    ));
+  const kartuProduk = (p) => (
+    <a
+      key={p.id}
+      href={`/produk/${p.slug}`}
+      onClick={(e) => {
+        e.preventDefault();
+        bukaProduk(p);
+      }}
+      className="group block"
+    >
+      <div className="relative">
+        <Img p={p} />
+        <span className="absolute top-3 left-3 font-mono text-[10px] md:text-[11px] tracking-widest text-neutral-400 uppercase">
+          {p.cat}
+        </span>
+        {allOut(p) && (
+          <span className="absolute bottom-3 left-3 border border-black bg-white px-2 py-1 font-mono text-[10px] md:text-[11px] tracking-widest">
+            SOLD OUT
+          </span>
+        )}
+      </div>
+      <div className="mt-4 text-[12px] md:text-[13px] font-bold uppercase tracking-wide leading-snug group-hover:underline underline-offset-4">
+        {p.name}
+      </div>
+      <div className="mt-1.5 text-sm">{rp(p.price)}</div>
+    </a>
+  );
+
   return (
-    <div className="min-h-screen bg-[#f6f4ee] text-[#111] font-sans">
+    <div className="min-h-screen bg-white text-black font-sans">
+      <div className="bg-[#fce746] text-black text-[10px] md:text-[11px] font-bold tracking-[0.2em] text-center px-4 py-2 uppercase">
+        Gratis ongkir ke seluruh Indonesia untuk belanja di atas {rp(FREE_ONGKIR_MIN)}
+      </div>
       <header
-        className="sticky top-0 z-30 bg-[#f6f4ee]/95 backdrop-blur border-b border-neutral-300"
+        className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-neutral-200"
         style={{ paddingTop: "env(safe-area-inset-top,0px)" }}
       >
-        <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
-          <a href="#top" className="text-xl font-black tracking-[0.25em]">
-            INYATIGA
+        <div className="max-w-7xl mx-auto px-4 md:px-8 h-16 md:h-20 flex items-center justify-between gap-6">
+          <a
+            href="/"
+            onClick={(e) => {
+              e.preventDefault();
+              bukaKategori("Semua");
+            }}
+            className="flex items-center gap-3 shrink-0"
+            aria-label="INYATIGA, ke beranda"
+          >
+            <img src="/logo-bekantan.png" alt="" className="h-10 md:h-14 w-auto" />
+            <img
+              src="/logo-wordmark.png"
+              alt="INYATIGA"
+              className="h-3 md:h-[15px] w-auto"
+            />
           </a>
-          <nav className="flex items-center gap-5 text-sm font-semibold">
-            <a href="#katalog" className="hover:underline">
-              Katalog
-            </a>
-            <a href="#tentang" className="hover:underline">
-              Tentang Kami
-            </a>
-            <a href="#kontak" className="hover:underline hidden sm:inline">
+          <nav className="hidden md:flex items-center gap-8 text-[12px] tracking-[0.18em] uppercase">
+            {navKategori("py-1")}
+            <a href="#kontak" className="py-1 border-b-2 border-transparent hover:border-black">
               Bantuan
             </a>
+          </nav>
+          <div className="flex items-center gap-1 md:gap-3 text-[12px] tracking-[0.12em] uppercase">
             <button
               onClick={() => openAkun("masuk")}
-              className="flex items-center gap-1.5 p-2 hover:underline"
+              className="flex items-center gap-2 p-2 uppercase hover:text-[#d63a25]"
               aria-label="Akun"
             >
-              <svg
-                width="22"
-                height="22"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-              >
-                <circle cx="12" cy="8" r="4" />
-                <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" />
-              </svg>
-              <span className="hidden sm:inline max-w-[120px] truncate">
-                {user ? `Hi, ${(user.nama || "").split(" ")[0]}` : "Masuk / Daftar"}
+              {ikonAkun}
+              <span className="hidden lg:inline max-w-[120px] truncate">
+                {user ? `Hi, ${(user.nama || "").split(" ")[0]}` : "Masuk"}
               </span>
             </button>
             <button
               onClick={() => setCartOpen(true)}
-              className="relative p-2"
-              aria-label="Keranjang"
+              className="flex items-center gap-2 p-2 font-bold uppercase hover:text-[#d63a25]"
+              aria-label={`Keranjang, ${count} barang`}
             >
-              <svg
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-              >
-                <path d="M6 7h12l-1 13H7L6 7z" />
-                <path d="M9 7a3 3 0 016 0" />
-              </svg>
-              {count > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 bg-black text-white text-[10px] font-bold min-w-[18px] h-[18px] rounded-full flex items-center justify-center">
-                  {count}
-                </span>
-              )}
+              {ikonCart}
+              <span>
+                <span className="hidden sm:inline">Keranjang </span>({count})
+              </span>
             </button>
-          </nav>
+          </div>
         </div>
+        <nav className="md:hidden flex gap-6 overflow-x-auto px-4 pb-2 text-[11px] tracking-[0.18em] uppercase [scrollbar-width:none]">
+          {navKategori("py-1 shrink-0")}
+        </nav>
       </header>
 
-      <section id="top" className="bg-black text-[#f6f4ee]">
-        <div className="max-w-6xl mx-auto px-4 py-20 md:py-32">
-          <div className="text-xs tracking-[0.4em] text-[#a3a88a] mb-4">
-            ROAD & TRAIL — KALIMANTAN
-          </div>
-          <h1 className="text-4xl md:text-7xl font-black leading-[1.02] tracking-tight max-w-3xl">
-            Built for Road & Trail. Everyday Utility.
+      {route.page === "home" && (
+        <main id="katalog" className="max-w-7xl mx-auto px-4 md:px-8 pt-8 md:pt-12 pb-20">
+          <h1 className="text-[12px] md:text-sm tracking-[0.2em] uppercase mb-8">
+            {cat === "Semua" ? "Semua Produk" : cat}{" "}
+            <span className="font-mono text-neutral-400">{list.length}</span>
           </h1>
-          <p className="mt-5 max-w-md text-neutral-400">
-            Gear lari dan streetwear dengan karakter sendiri, dibuat untuk kamu
-            yang terus bergerak.
-          </p>
-          <Btn
-            onClick={() =>
-              document
-                .getElementById("katalog")
-                .scrollIntoView({ behavior: "smooth" })
-            }
-            className="mt-8 bg-[#f6f4ee] text-black hover:bg-white"
-          >
-            LIHAT KOLEKSI
-          </Btn>
-        </div>
-      </section>
-
-      <main id="katalog" className="max-w-6xl mx-auto px-4 py-14">
-        <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
-          <h2 className="text-2xl md:text-3xl font-black tracking-tight">
-            Katalog
-          </h2>
-          <div className="flex flex-wrap gap-2">
-            {CATS.map((c) => (
-              <button
-                key={c}
-                onClick={() => setCat(c)}
-                className={`px-4 py-2 text-xs font-bold border ${
-                  cat === c
-                    ? "bg-black text-white border-black"
-                    : "border-neutral-400 hover:border-black"
-                }`}
-              >
-                {c}
-              </button>
-            ))}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-4 md:gap-x-8 gap-y-12 md:gap-y-16">
+            {list.map(kartuProduk)}
           </div>
-        </div>
-        <div className="grid grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-10">
-          {list.map((p) => (
-            <div key={p.id} className="flex flex-col">
-              <button onClick={() => setDetail(p)} className="text-left">
-                <Img p={p} />
-              </button>
-              <button
-                onClick={() => setDetail(p)}
-                className="text-left mt-3 text-sm font-bold leading-snug hover:underline"
+        </main>
+      )}
+
+      {route.page === "produk" &&
+        (produk ? (
+          <main className="max-w-7xl mx-auto px-4 md:px-8 pt-6 pb-20">
+            <nav className="font-mono text-[10px] md:text-[11px] tracking-widest uppercase text-neutral-500 mb-6">
+              <a
+                href="/"
+                onClick={(e) => {
+                  e.preventDefault();
+                  bukaKategori("Semua");
+                }}
+                className="hover:text-black"
               >
-                {p.name}
+                Beranda
+              </a>
+              <span className="mx-2">/</span>
+              <button onClick={() => bukaKategori(produk.cat)} className="uppercase hover:text-black">
+                {produk.cat}
               </button>
-              <div className="text-sm text-neutral-600 mt-1">{rp(p.price)}</div>
-              {p.sizes.length > 1 && (
-                <div className="flex gap-1.5 mt-2 flex-wrap">
-                  {p.sizes.map((s) => (
+            </nav>
+            <div className="grid md:grid-cols-[1.3fr_1fr] gap-8 md:gap-16 items-start">
+              <Galeri p={produk} />
+              <div className="md:sticky md:top-28">
+                <h1 className="text-base md:text-xl font-bold uppercase tracking-wide leading-snug">
+                  {produk.name}
+                </h1>
+                <div className="mt-3 text-lg">{rp(produk.price)}</div>
+
+                <div className="mt-8 flex justify-between items-baseline text-[11px] tracking-[0.18em] uppercase">
+                  <span className="font-bold">Ukuran</span>
+                  <span className="font-mono text-neutral-500">{sizeOf(produk)}</span>
+                </div>
+                <div
+                  className={`grid gap-2 mt-3 ${
+                    produk.sizes.length > 1 ? "grid-cols-4" : "grid-cols-1"
+                  }`}
+                >
+                  {produk.sizes.map((s) => (
                     <button
                       key={s}
-                      disabled={soldOut(p, s)}
-                      title={soldOut(p, s) ? "Habis" : undefined}
-                      onClick={() => setSizes({ ...sizes, [p.id]: s })}
-                      className={`w-9 h-8 text-xs font-bold border ${
-                        soldOut(p, s)
-                          ? "border-neutral-300 text-neutral-400 line-through cursor-not-allowed bg-neutral-100"
-                          : sizeOf(p) === s
-                          ? "bg-black text-white border-black"
-                          : "border-neutral-400"
+                      disabled={soldOut(produk, s)}
+                      title={soldOut(produk, s) ? "Habis" : undefined}
+                      onClick={() => setSizes({ ...sizes, [produk.id]: s })}
+                      className={`h-11 text-xs tracking-widest uppercase border ${
+                        soldOut(produk, s)
+                          ? "border-neutral-200 text-neutral-300 line-through cursor-not-allowed"
+                          : sizeOf(produk) === s
+                          ? "border-black border-2 font-bold"
+                          : "border-neutral-300 hover:border-black"
                       }`}
                     >
                       {s}
                     </button>
                   ))}
                 </div>
-              )}
-              <StockNote sisa={left(p.id, sizeOf(p))} habis={allOut(p)} />
-              <Btn
-                onClick={() => add(p)}
-                disabled={allOut(p)}
-                className="mt-3 bg-black text-white hover:bg-neutral-800"
-              >
-                {allOut(p) ? "STOK HABIS" : "TAMBAH KE KERANJANG"}
-              </Btn>
-            </div>
-          ))}
-        </div>
-      </main>
+                <StockNote sisa={left(produk.id, sizeOf(produk))} habis={allOut(produk)} />
+                <Btn
+                  onClick={() => add(produk)}
+                  disabled={allOut(produk)}
+                  className={`w-full mt-6 py-4 uppercase tracking-[0.2em] ${BTN_PRIMARY}`}
+                >
+                  {allOut(produk) ? "Sold out" : "Tambah ke keranjang"}
+                </Btn>
+                {count > 0 && (
+                  <button
+                    onClick={() => setCartOpen(true)}
+                    className={`w-full mt-3 py-3 text-[11px] tracking-[0.2em] uppercase ${BTN_OUTLINE}`}
+                  >
+                    Lihat keranjang ({count})
+                  </button>
+                )}
 
-      <section id="tentang" className="bg-[#e6e2d3]">
-        <div className="max-w-6xl mx-auto px-4 py-16 grid md:grid-cols-2 gap-8">
-          <h2 className="text-2xl md:text-3xl font-black tracking-tight">
-            Tentang INYATIGA
-          </h2>
-          <p className="text-neutral-700 leading-relaxed">
-            INYATIGA lahir dari kecintaan pada lari dan alam Kalimantan. Kami
-            membuat headwear dan apparel dengan desain tegas, bahan fungsional,
-            dan detail yang terinspirasi budaya lokal. Setiap rilisan dibuat
-            dalam jumlah terbatas.
-          </p>
-        </div>
-      </section>
-      <footer className="bg-black text-neutral-400 text-xs text-center py-10">
-        <section id="kontak" className="max-w-5xl mx-auto px-4 pb-10 mb-8 border-b border-neutral-800 text-left">
-          <div className="text-xs tracking-[0.3em] text-neutral-500">BANTUAN</div>
-          <h2 className="text-2xl font-black tracking-tight text-[#f6f4ee] mt-1">
-            Kontak Kami
-          </h2>
-          <p className="text-sm text-neutral-400 mt-2 max-w-xl leading-relaxed">
-            Ada pertanyaan soal pesanan atau produk? Hubungi kami lewat WhatsApp.
-            Pilih topik di bawah, pesan template akan terisi otomatis di WhatsApp.
-            Tinggal lengkapi bagian [dalam kurung], lalu kirim.
-          </p>
-          <p className="text-sm text-[#f6f4ee] mt-3">
-            <b>Jam operasional:</b> setiap hari 08.00–22.00 WITA. Di luar jam
-            tersebut balasan bisa lebih lambat.
-          </p>
-          <a
-            href={waHref("Halo INYATIGA 👋")}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Chat WhatsApp INYATIGA"
-            className="inline-flex items-center gap-3 mt-5 bg-[#25D366] text-black font-bold px-5 py-3 text-sm hover:brightness-95 transition"
-          >
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
-            </svg>
-            <span>Chat WhatsApp {WA_TAMPIL}</span>
-          </a>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-6">
+                <p className="mt-10 pt-6 border-t border-neutral-200 text-sm leading-relaxed text-neutral-800">
+                  {produk.desc}
+                </p>
+                <ul className="mt-6 space-y-2 font-mono text-[10px] md:text-[11px] tracking-widest uppercase text-neutral-500">
+                  <li>Gratis ongkir di atas {rp(FREE_ONGKIR_MIN)}</li>
+                  <li>Bayar via QRIS atau transfer BCA</li>
+                  <li>
+                    <a href="/syarat-ketentuan#pengembalian" className="underline hover:text-black">
+                      Retur &amp; penukaran 7 hari
+                    </a>
+                  </li>
+                </ul>
+                <a
+                  href={waHref(
+                    `Halo INYATIGA 👋\nSaya mau tanya soal produk.\n\nProduk: ${produk.name}\nUkuran yang dicari: [S / M / L / XL]\nPertanyaan: [tulis pertanyaanmu]\n\nTerima kasih!`
+                  )}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-block mt-6 text-xs underline underline-offset-4 hover:text-[#d63a25]"
+                >
+                  Tanya ukuran / stok via WhatsApp
+                </a>
+              </div>
+            </div>
+
+            <section className="mt-24">
+              <h2 className="text-[12px] md:text-sm tracking-[0.2em] uppercase mb-8">
+                Produk lainnya
+              </h2>
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-4 md:gap-x-8 gap-y-12">
+                {PRODUCTS.filter((p) => p.id !== produk.id)
+                  .slice(0, 4)
+                  .map(kartuProduk)}
+              </div>
+            </section>
+          </main>
+        ) : (
+          <main className="max-w-7xl mx-auto px-4 md:px-8 py-24 text-center">
+            <div className="font-mono text-[11px] tracking-widest text-neutral-500">404</div>
+            <h1 className="mt-2 text-lg font-bold uppercase tracking-wide">Produk tidak ditemukan</h1>
+            <Btn onClick={() => bukaKategori("Semua")} className={`mt-6 uppercase tracking-[0.2em] ${BTN_PRIMARY}`}>
+              Lihat semua produk
+            </Btn>
+          </main>
+        ))}
+
+      <footer className="border-t border-neutral-200">
+        <section
+          id="kontak"
+          className="max-w-7xl mx-auto px-4 md:px-8 py-14 grid md:grid-cols-[1fr_1.6fr] gap-10 scroll-mt-28"
+        >
+          <div>
+            <div className="font-mono text-[11px] tracking-widest text-neutral-500 uppercase">
+              Bantuan
+            </div>
+            <h2 className="text-base font-bold uppercase tracking-[0.15em] mt-2">Kontak Kami</h2>
+            <p className="text-sm text-neutral-700 mt-3 max-w-md leading-relaxed">
+              Ada pertanyaan soal pesanan atau produk? Hubungi kami lewat WhatsApp.
+              Pilih topik, pesan template akan terisi otomatis. Tinggal lengkapi bagian
+              [dalam kurung], lalu kirim.
+            </p>
+            <p className="text-sm mt-3">
+              <b>Jam operasional:</b> setiap hari 08.00–22.00 WITA. Di luar jam tersebut
+              balasan bisa lebih lambat.
+            </p>
+            <a
+              href={waHref("Halo INYATIGA 👋")}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Chat WhatsApp INYATIGA"
+              className="inline-flex items-center gap-3 mt-6 bg-[#25D366] text-black font-bold px-5 py-3 text-sm hover:brightness-95 transition"
+            >
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
+              </svg>
+              <span>Chat WhatsApp {WA_TAMPIL}</span>
+            </a>
+            <a
+              href="https://www.instagram.com/inyatiga/"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Instagram INYATIGA"
+              className="flex items-center gap-2 mt-5 text-sm hover:text-[#d63a25]"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="18" height="18" rx="5" />
+                <circle cx="12" cy="12" r="4" />
+                <circle cx="17.5" cy="6.5" r="0.6" fill="currentColor" />
+              </svg>
+              <span>@inyatiga</span>
+            </a>
+          </div>
+          <div className="grid sm:grid-cols-2 gap-3 self-start">
             {BANTUAN.map((b) => (
-              <div key={b.id} className="border border-neutral-800 p-4 flex flex-col">
-                <div className="text-sm font-bold text-[#f6f4ee]">{b.judul}</div>
+              <div key={b.id} className="border border-neutral-200 p-4 flex flex-col">
+                <div className="text-[12px] font-bold uppercase tracking-wide">{b.judul}</div>
                 <div className="text-xs text-neutral-500 mt-1">{b.info}</div>
-                <details className="mt-3 text-xs text-neutral-400">
+                <details className="mt-3 text-xs text-neutral-600">
                   <summary className="cursor-pointer underline">Lihat isi pesan</summary>
-                  <pre className="whitespace-pre-wrap font-sans mt-2 p-2 bg-neutral-900 leading-relaxed">
+                  <pre className="whitespace-pre-wrap font-sans mt-2 p-2 bg-neutral-50 leading-relaxed">
                     {b.teks}
                   </pre>
                 </details>
@@ -1437,116 +1671,35 @@ function App() {
                   href={waHref(b.teks)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-4 inline-block self-start text-xs font-bold border border-neutral-500 text-[#f6f4ee] px-3 py-2 hover:bg-[#25D366] hover:text-black hover:border-[#25D366] transition"
+                  className="mt-4 self-start text-[11px] font-bold tracking-[0.15em] uppercase underline underline-offset-4 hover:text-[#d63a25]"
                 >
-                  Kirim via WhatsApp
+                  Kirim via WhatsApp →
                 </a>
               </div>
             ))}
           </div>
         </section>
-        <a
-          href="https://www.instagram.com/inyatiga/"
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="Instagram INYATIGA"
-          className="inline-flex items-center gap-2 mb-4 text-neutral-300 hover:text-white transition"
-        >
-          <svg
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <rect x="3" y="3" width="18" height="18" rx="5" />
-            <circle cx="12" cy="12" r="4" />
-            <circle cx="17.5" cy="6.5" r="0.6" fill="currentColor" />
-          </svg>
-          <span className="text-sm font-semibold">@inyatiga</span>
-        </a>
-        <div className="mb-3">
-          <a href="/syarat-ketentuan" className="underline hover:text-white">
-            Syarat &amp; Ketentuan
-          </a>
-          <span className="mx-2">·</span>
-          <a href="/syarat-ketentuan#privasi" className="underline hover:text-white">
-            Kebijakan Privasi
-          </a>
-          <span className="mx-2">·</span>
-          <a href="/syarat-ketentuan#pengembalian" className="underline hover:text-white">
-            Retur &amp; Penukaran
-          </a>
-        </div>
-        <div>© 2026 INYATIGA. Crafted gear for outdoor lives.</div>
-      </footer>
-
-      {/* Detail */}
-      {detail && (
-        <div
-          className="fixed inset-0 z-40 bg-black/60 flex items-end md:items-center justify-center"
-          onClick={() => setDetail(null)}
-        >
-          <div
-            className="bg-[#f6f4ee] w-full max-w-3xl max-h-[92vh] overflow-auto grid md:grid-cols-2"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <Img p={detail} big />
-            <div className="p-6 flex flex-col">
-              <div className="flex justify-between items-start gap-3">
-                <h3 className="text-lg font-black leading-snug">
-                  {detail.name}
-                </h3>
-                <button
-                  onClick={() => setDetail(null)}
-                  className="text-2xl leading-none"
-                  aria-label="Tutup"
-                >
-                  ×
-                </button>
-              </div>
-              <div className="mt-2 font-bold">{rp(detail.price)}</div>
-              <p className="mt-4 text-sm text-neutral-700 leading-relaxed">
-                {detail.desc}
-              </p>
-              <div className="mt-4 text-xs font-bold tracking-wide">UKURAN</div>
-              <div className="flex gap-1.5 mt-2 flex-wrap">
-                {detail.sizes.map((s) => (
-                  <button
-                    key={s}
-                    disabled={soldOut(detail, s)}
-                    title={soldOut(detail, s) ? "Habis" : undefined}
-                    onClick={() => setSizes({ ...sizes, [detail.id]: s })}
-                    className={`min-w-[40px] h-9 px-2 text-xs font-bold border ${
-                      soldOut(detail, s)
-                        ? "border-neutral-300 text-neutral-400 line-through cursor-not-allowed bg-neutral-100"
-                        : sizeOf(detail) === s
-                        ? "bg-black text-white border-black"
-                        : "border-neutral-400"
-                    }`}
-                  >
-                    {s}
-                  </button>
-                ))}
-              </div>
-              <StockNote
-                sisa={left(detail.id, sizeOf(detail))}
-                habis={allOut(detail)}
-              />
-              <Btn
-                onClick={() => add(detail)}
-                disabled={allOut(detail)}
-                className="mt-6 bg-black text-white"
-              >
-                {allOut(detail) ? "STOK HABIS" : "TAMBAH KE KERANJANG"}
-              </Btn>
+        <div className="bg-[#fce746] text-black">
+          <div className="max-w-7xl mx-auto px-4 md:px-8 py-6 flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs">
+            <div className="flex items-center gap-3">
+              <img src="/logo-bekantan.png" alt="" className="h-10 w-auto" />
+              <img src="/logo-wordmark.png" alt="INYATIGA" className="h-3 w-auto" />
             </div>
+            <div className="flex flex-wrap gap-x-4 gap-y-1">
+              <a href="/syarat-ketentuan" className="underline underline-offset-4">
+                Syarat &amp; Ketentuan
+              </a>
+              <a href="/syarat-ketentuan#privasi" className="underline underline-offset-4">
+                Kebijakan Privasi
+              </a>
+              <a href="/syarat-ketentuan#pengembalian" className="underline underline-offset-4">
+                Retur &amp; Penukaran
+              </a>
+            </div>
+            <div>© 2026 INYATIGA. Crafted gear for outdoor lives.</div>
           </div>
         </div>
-      )}
+      </footer>
 
       {/* Cart drawer */}
       {cartOpen && (
@@ -1556,12 +1709,12 @@ function App() {
         />
       )}
       <aside
-        className={`fixed top-0 right-0 z-50 h-full w-full max-w-md bg-[#f6f4ee] flex flex-col transition-transform duration-300 ${
+        className={`fixed top-0 right-0 z-50 h-full w-full max-w-md bg-white flex flex-col transition-transform duration-300 ${
           cartOpen ? "translate-x-0" : "translate-x-full"
         }`}
       >
         <div className="flex items-center justify-between p-4 border-b border-neutral-300">
-          <h3 className="font-black tracking-wide">KERANJANG ({count})</h3>
+          <h3 className="text-[12px] font-bold tracking-[0.2em] uppercase">Keranjang ({count})</h3>
           <button
             onClick={() => setCartOpen(false)}
             className="text-2xl leading-none"
@@ -1580,11 +1733,19 @@ function App() {
             <div key={i.key} className="flex gap-3">
               <div className="w-20 shrink-0">
                 <Img
-                  p={{ name: i.name, tone: i.tone, cat: i.cat, img: i.img }}
+                  p={{ name: i.name, cat: i.cat, img: i.img }}
                 />
               </div>
               <div className="flex-1 min-w-0">
-                <div className="text-sm font-bold leading-snug">{i.name}</div>
+                <button
+                  onClick={() => {
+                    const p = PRODUCTS.find((x) => x.id === i.id);
+                    if (p) bukaProduk(p);
+                  }}
+                  className="text-left text-[12px] font-bold uppercase tracking-wide leading-snug hover:underline"
+                >
+                  {i.name}
+                </button>
                 <div className="text-xs text-neutral-500 mt-0.5">
                   Ukuran: {i.size}
                 </div>
@@ -1632,8 +1793,8 @@ function App() {
             <div
               className={`text-xs font-bold mb-3 p-2 ${
                 subtotal > FREE_ONGKIR_MIN
-                  ? "bg-[#4a4f3a] text-white"
-                  : "bg-[#e6e2d3] text-neutral-700"
+                  ? "bg-[#fce746] text-black border border-black"
+                  : "bg-neutral-100 text-neutral-700"
               }`}
             >
               {subtotal > FREE_ONGKIR_MIN
@@ -1651,7 +1812,7 @@ function App() {
               setCartOpen(false);
               setCheckout(true);
             }}
-            className="w-full bg-black text-white"
+            className={`w-full ${BTN_PRIMARY}`}
           >
             LANJUT KE PEMBAYARAN
           </Btn>
@@ -1665,7 +1826,7 @@ function App() {
           onClick={() => setAkunOpen(false)}
         >
           <div
-            className="bg-[#f6f4ee] max-w-3xl mx-auto mt-6 md:mt-16 p-5 md:p-8 relative"
+            className="bg-white max-w-3xl mx-auto mt-6 md:mt-16 p-5 md:p-8 relative"
             onClick={(e) => e.stopPropagation()}
           >
             <button
@@ -1683,13 +1844,13 @@ function App() {
                 <div className="text-sm text-neutral-600 mt-1">
                   {user.email}{" "}
                   {user.verified ? (
-                    <span className="text-[#4a4f3a] font-bold">· terverifikasi</span>
+                    <span className="text-[#d63a25] font-bold">· terverifikasi</span>
                   ) : (
                     <span className="text-[#8a5a00] font-bold">· belum terverifikasi</span>
                   )}
                 </div>
                 {!user.verified && (
-                  <div className="mt-2 text-xs border border-[#8a5a00] bg-[#fff7cc] p-2">
+                  <div className="mt-2 text-xs border border-black bg-[#fce746] p-2">
                     Cek inbox (atau folder spam) untuk link verifikasi email.{" "}
                     <button onClick={kirimVerifikasi} className="underline font-bold">
                       Kirim ulang link
@@ -1733,7 +1894,7 @@ function App() {
                 <div className="flex gap-3 mt-6">
                   <Btn
                     onClick={() => setAkunOpen(false)}
-                    className="bg-black text-white"
+                    className={`${BTN_PRIMARY}`}
                   >
                     LANJUT BELANJA
                   </Btn>
@@ -1772,7 +1933,7 @@ function App() {
                   <Btn
                     onClick={submitAkun}
                     disabled={abusy}
-                    className="w-full mt-4 bg-black text-white"
+                    className={`w-full mt-4 ${BTN_PRIMARY}`}
                   >
                     {abusy ? "MEMPROSES…" : "MASUK"}
                   </Btn>
@@ -1892,7 +2053,7 @@ function App() {
                 <Btn
                   onClick={submitAkun}
                   disabled={abusy}
-                  className="w-full mt-4 bg-black text-white"
+                  className={`w-full mt-4 ${BTN_PRIMARY}`}
                 >
                   {abusy ? "MEMPROSES…" : "DAFTAR"}
                 </Btn>
@@ -1916,7 +2077,7 @@ function App() {
                     ? "Masukkan email akunmu, kami kirim kode 6 digit."
                     : "Masukkan kode dari email dan password barumu."}
                 </p>
-                {ainfo && <p className="text-sm text-[#4a4f3a] font-bold mt-3">{ainfo}</p>}
+                {ainfo && <p className="text-sm text-[#d63a25] font-bold mt-3">{ainfo}</p>}
                 <div className="space-y-3 mt-4">
                   <input
                     className={inp}
@@ -1961,7 +2122,7 @@ function App() {
                 <Btn
                   onClick={submitAkun}
                   disabled={abusy}
-                  className="w-full mt-4 bg-black text-white"
+                  className={`w-full mt-4 ${BTN_PRIMARY}`}
                 >
                   {abusy ? "MEMPROSES…" : akunMode === "lupa" ? "KIRIM KODE" : "SIMPAN PASSWORD"}
                 </Btn>
@@ -1983,7 +2144,7 @@ function App() {
 
       {/* Checkout */}
       {checkout && (
-        <div className="fixed inset-0 z-[60] bg-[#f6f4ee] overflow-auto">
+        <div className="fixed inset-0 z-[60] bg-white overflow-auto">
           <div className="max-w-2xl mx-auto px-4 py-6">
             {!order ? (
               <>
@@ -2038,7 +2199,7 @@ function App() {
                     <div key={i.key} className="flex gap-3 p-3">
                       <div className="w-16 shrink-0">
                         <Img
-                          p={{ name: i.name, tone: i.tone, cat: i.cat, img: i.img }}
+                          p={{ name: i.name, cat: i.cat, img: i.img }}
                         />
                       </div>
                       <div className="flex-1 min-w-0">
@@ -2117,7 +2278,7 @@ function App() {
                       <Btn
                         onClick={pasangVoucher}
                         disabled={vBusy || !cart.length}
-                        className="bg-black text-white shrink-0"
+                        className={`${BTN_PRIMARY} shrink-0`}
                       >
                         {vBusy ? "…" : "PAKAI"}
                       </Btn>
@@ -2185,7 +2346,7 @@ function App() {
                   ALAMAT PENGIRIMAN
                 </h3>
                 {provManual && (
-                  <p className="text-xs text-neutral-600 bg-[#e6e2d3] p-3 mb-3">
+                  <p className="text-xs text-neutral-600 bg-neutral-100 p-3 mb-3">
                     Data wilayah belum bisa dimuat. Pilih provinsi, lalu isi kota
                     dan kecamatan secara manual.
                   </p>
@@ -2395,12 +2556,12 @@ function App() {
                             )}
                             {biaya.free ? "Rp0" : rp(c.fee)}
                             {biaya.free ? (
-                              <span className="block text-[11px] font-bold text-[#4a4f3a]">
+                              <span className="block text-[11px] font-bold text-[#d63a25]">
                                 GRATIS ONGKIR
                               </span>
                             ) : (
                               c.subsidy > 0 && (
-                                <span className="block text-[11px] font-bold text-[#4a4f3a]">
+                                <span className="block text-[11px] font-bold text-[#d63a25]">
                                   Subsidi {rp(c.subsidy)}
                                 </span>
                               )
@@ -2527,7 +2688,7 @@ function App() {
                     <span>{rp(subtotal)}</span>
                   </div>
                   {voucher && (
-                    <div className="flex justify-between text-[#4a4f3a] font-bold">
+                    <div className="flex justify-between text-[#d63a25] font-bold">
                       <span>Voucher {voucher.kode}</span>
                       <span>−{rp(voucher.diskon)}</span>
                     </div>
@@ -2539,7 +2700,7 @@ function App() {
                         <span>{rp(selectedCourier.base)}</span>
                       </div>
                       {biaya.subsidy > 0 && (
-                        <div className="flex justify-between text-[#4a4f3a] font-bold">
+                        <div className="flex justify-between text-[#d63a25] font-bold">
                           <span>{biaya.free ? "Gratis Ongkir" : "Subsidi Ongkir"}</span>
                           <span>−{rp(biaya.subsidy)}</span>
                         </div>
@@ -2580,7 +2741,7 @@ function App() {
                 <Btn
                   onClick={confirm}
                   disabled={checking || vBusy || !cart.length}
-                  className="w-full mt-6 bg-black text-white"
+                  className={`w-full mt-6 ${BTN_PRIMARY}`}
                 >
                   {checking
                     ? "MEMERIKSA…"
@@ -2615,13 +2776,13 @@ function App() {
                     <span>{rp(order.ongkirBase)}</span>
                   </div>
                   {order.subsidy > 0 && (
-                    <div className="flex justify-between text-[#4a4f3a] font-bold">
+                    <div className="flex justify-between text-[#d63a25] font-bold">
                       <span>{order.gratisOngkir ? "Gratis Ongkir" : "Subsidi Ongkir"}</span>
                       <span>−{rp(order.subsidy)}</span>
                     </div>
                   )}
                   {order.diskon > 0 && (
-                    <div className="flex justify-between text-[#4a4f3a] font-bold">
+                    <div className="flex justify-between text-[#d63a25] font-bold">
                       <span>Voucher {order.voucher}</span>
                       <span>−{rp(order.diskon)}</span>
                     </div>
@@ -2653,7 +2814,7 @@ function App() {
                   href={waLink(order)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="block text-center mt-6 px-5 py-3 text-sm font-bold bg-[#4a4f3a] text-white"
+                  className="block text-center mt-6 px-5 py-3 text-sm font-bold bg-[#25D366] text-black"
                 >
                   KIRIM BUKTI TRANSFER VIA WHATSAPP
                 </a>

@@ -218,28 +218,29 @@ export default function SyaratKetentuan() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#f6f4ee] text-[#111] font-sans">
-      <header className="border-b border-neutral-300">
+    <div className="min-h-screen bg-white text-black font-sans">
+      <header className="border-b border-neutral-200">
         <div className="max-w-3xl mx-auto px-4 h-16 flex items-center justify-between">
-          <a href="/" className="text-xl font-black tracking-[0.25em]">
-            INYATIGA
+          <a href="/" className="flex items-center gap-3" aria-label="INYATIGA, ke beranda">
+            <img src="/logo-bekantan.png" alt="" className="h-10 w-auto" />
+            <img src="/logo-wordmark.png" alt="INYATIGA" className="h-3 w-auto" />
           </a>
-          <a href="/" className="text-sm font-semibold hover:underline">
+          <a href="/" className="text-[11px] tracking-[0.18em] uppercase hover:text-[#d63a25]">
             ← Kembali ke toko
           </a>
         </div>
       </header>
 
       <main className="max-w-3xl mx-auto px-4 py-10">
-        <div className="text-xs tracking-[0.3em] text-neutral-500">INYATIGA</div>
-        <h1 className="text-3xl md:text-4xl font-black tracking-tight mt-1">
+        <div className="font-mono text-[11px] tracking-widest text-neutral-500">INYATIGA</div>
+        <h1 className="text-2xl md:text-3xl font-bold uppercase tracking-wide mt-1">
           Syarat &amp; Ketentuan
         </h1>
         <p className="text-sm text-neutral-500 mt-2">Berlaku sejak {BERLAKU_SEJAK}</p>
 
         <nav
           aria-label="Daftar isi"
-          className="mt-8 border border-neutral-300 bg-white p-4 text-sm"
+          className="mt-8 border border-neutral-200 bg-neutral-50 p-4 text-sm"
         >
           <div className="text-xs font-bold tracking-widest mb-2">DAFTAR ISI</div>
           <ol className="list-decimal pl-5 space-y-1 md:columns-2 md:gap-8">
@@ -256,7 +257,7 @@ export default function SyaratKetentuan() {
         <ol className="mt-10 space-y-8">
           {BAGIAN.map((b, i) => (
             <li key={b.id} id={b.id} className="scroll-mt-6">
-              <h2 className="text-base font-black tracking-wide uppercase">
+              <h2 className="text-sm font-bold tracking-[0.12em] uppercase">
                 {i + 1}. {b.judul}
               </h2>
               <div className="mt-2 space-y-3 text-sm leading-relaxed text-neutral-800">

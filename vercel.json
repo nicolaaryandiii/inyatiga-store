@@ -3,6 +3,10 @@
     {
       "source": "/syarat-ketentuan",
       "destination": "/index.html"
+    },
+    {
+      "source": "/produk/:slug",
+      "destination": "/index.html"
     }
   ],
   "headers": [
