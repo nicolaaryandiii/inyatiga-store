@@ -287,7 +287,12 @@ const PRODUCTS = [
     price: 185000,
     sizes: ["All Size"],
     desc: "Topi six-panel nylon crinkle, ringan, cepat kering, strap adjustable. Cocok untuk lari jalan raya maupun trail.",
-    images: ["/produk/rnt-hat-front.png"],
+    images: [
+      "/produk/rnt-hat-front.png",
+      "/produk/rnt-hat-side.png",
+      "/produk/rnt-hat-back.png",
+      "/produk/rnt-hat-inside.png",
+    ],
   },
   {
     id: 2,
