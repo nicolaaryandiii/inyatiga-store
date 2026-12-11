@@ -11,91 +11,91 @@ const waHref = (teks) =>
 const BANTUAN = [
   {
     id: "produk",
-    judul: "Tanya produk, ukuran & stok",
-    info: "Detail bahan, panduan ukuran, atau ketersediaan.",
+    judul: "Product, size & stock questions",
+    info: "Materials, size guide, or availability.",
     teks: [
-      "Halo INYATIGA 👋",
-      "Saya mau tanya soal produk.",
+      "Hi INYATIGA 👋",
+      "I have a question about a product.",
       "",
-      "Produk: [nama produk]",
-      "Ukuran yang dicari: [S / M / L / XL]",
-      "Pertanyaan: [tulis pertanyaanmu]",
+      "Product: [product name]",
+      "Size I'm looking for: [S / M / L / XL]",
+      "Question: [write your question]",
       "",
-      "Terima kasih!",
+      "Thank you!",
     ].join("\n"),
   },
   {
     id: "status",
-    judul: "Cek status pesanan",
-    info: "Sudah diproses, dikemas, atau dikirim?",
+    judul: "Check order status",
+    info: "Processed, packed, or shipped?",
     teks: [
-      "Halo INYATIGA 👋",
-      "Saya mau menanyakan status pesanan.",
+      "Hi INYATIGA 👋",
+      "I'd like to check the status of my order.",
       "",
-      "No. Pesanan: [#INY-YYYYMMDD-XXX]",
-      "Nama pemesan: [nama lengkap]",
-      "No. WhatsApp saat order: [0812xxxxxxx]",
+      "Order No.: [#INY-YYYYMMDD-XXX]",
+      "Name on order: [full name]",
+      "WhatsApp number used for the order: [0812xxxxxxx]",
       "",
-      "Mohon info statusnya ya. Terima kasih!",
+      "Please let me know the status. Thank you!",
     ].join("\n"),
   },
   {
     id: "bayar",
-    judul: "Konfirmasi pembayaran",
-    info: "Kirim bukti bayar agar pesanan segera diproses.",
+    judul: "Payment confirmation",
+    info: "Send your proof of payment so we can process your order.",
     teks: [
-      "Halo INYATIGA 👋",
-      "Saya sudah melakukan pembayaran.",
+      "Hi INYATIGA 👋",
+      "I have completed my payment.",
       "",
-      "No. Pesanan: [#INY-YYYYMMDD-XXX]",
-      "Nominal dibayar (termasuk kode unik): [Rp...]",
-      "Metode: [QRIS / Transfer BCA]",
-      "Atas nama pengirim: [nama di rekening / e-wallet]",
+      "Order No.: [#INY-YYYYMMDD-XXX]",
+      "Amount paid (including unique code): [Rp...]",
+      "Method: [QRIS / BCA transfer]",
+      "Sender name: [name on bank account / e-wallet]",
       "",
-      "Bukti pembayaran saya lampirkan di chat ini. Terima kasih!",
+      "Proof of payment is attached in this chat. Thank you!",
     ].join("\n"),
   },
   {
     id: "ubah",
-    judul: "Ubah alamat atau isi pesanan",
-    info: "Salah alamat, ganti ukuran, atau batalkan pesanan.",
+    judul: "Change address or order",
+    info: "Wrong address, change size, or cancel an order.",
     teks: [
-      "Halo INYATIGA 👋",
-      "Saya mau mengubah pesanan.",
+      "Hi INYATIGA 👋",
+      "I'd like to change my order.",
       "",
-      "No. Pesanan: [#INY-YYYYMMDD-XXX]",
-      "Yang ingin diubah: [alamat / ukuran / jumlah / batalkan pesanan]",
-      "Perubahan: [tulis detailnya]",
+      "Order No.: [#INY-YYYYMMDD-XXX]",
+      "What to change: [address / size / quantity / cancel order]",
+      "Change: [write the details]",
       "",
-      "Terima kasih!",
+      "Thank you!",
     ].join("\n"),
   },
   {
     id: "retur",
-    judul: "Tukar ukuran, retur & komplain",
-    info: "Barang tidak sesuai, rusak, atau salah ukuran.",
+    judul: "Size exchange, returns & complaints",
+    info: "Wrong item, damaged, or wrong size.",
     teks: [
-      "Halo INYATIGA 👋",
-      "Saya mau mengajukan penukaran / komplain.",
+      "Hi INYATIGA 👋",
+      "I'd like to request an exchange / file a complaint.",
       "",
-      "No. Pesanan: [#INY-YYYYMMDD-XXX]",
-      "Produk & ukuran: [nama produk, ukuran]",
-      "Kendala: [jelaskan masalahnya]",
+      "Order No.: [#INY-YYYYMMDD-XXX]",
+      "Product & size: [product name, size]",
+      "Issue: [describe the problem]",
       "",
-      "Foto / video barang saya lampirkan di chat ini. Terima kasih!",
+      "Photos / video of the item are attached in this chat. Thank you!",
     ].join("\n"),
   },
   {
     id: "lain",
-    judul: "Pertanyaan lainnya",
-    info: "Kerja sama, voucher, atau hal lain.",
+    judul: "Other questions",
+    info: "Collaborations, vouchers, or anything else.",
     teks: [
-      "Halo INYATIGA 👋",
-      "Saya mau bertanya:",
+      "Hi INYATIGA 👋",
+      "I'd like to ask:",
       "",
-      "[tulis pertanyaanmu di sini]",
+      "[write your question here]",
       "",
-      "Terima kasih!",
+      "Thank you!",
     ].join("\n"),
   },
 ];
@@ -181,12 +181,12 @@ const toTitle = (s = "") =>
    fungsi getShippingOptions() sebagai titik penggantinya.
    ===================================================================== */
 const ZONE_ETA = [
-  "1–2 hari", "2–3 hari", "3–5 hari", "3–5 hari",
-  "3–6 hari", "4–7 hari", "4–7 hari", "7–14 hari",
+  "1–2 days", "2–3 days", "3–5 days", "3–5 days",
+  "3–6 days", "4–7 days", "4–7 days", "7–14 days",
 ];
 const REGULAR_COURIERS = [
   // tarif per kg untuk zona 1..8
-  { id: "JNE", label: "JNE Reguler", perKg: [9000, 14000, 24000, 32000, 36000, 42000, 44000, 85000] },
+  { id: "JNE", label: "JNE Regular", perKg: [9000, 14000, 24000, 32000, 36000, 42000, 44000, 85000] },
   { id: "J&T", label: "J&T Express", perKg: [9000, 13000, 25000, 33000, 34000, 43000, 45000, 90000] },
 ];
 
@@ -230,11 +230,11 @@ const PACKING_GRAM = 100;
 // Ambil di Toko: tanpa ongkir, tidak butuh alamat pengiriman.
 // Alamat pengambilan dikonfirmasi admin lewat WhatsApp.
 const PICKUP_ID = "Pickup";
-const PICKUP_LABEL = "Ambil di Toko";
+const PICKUP_LABEL = "Store Pickup";
 const PICKUP_OPTION = {
   id: PICKUP_ID,
   label: PICKUP_LABEL,
-  est: "Konfirmasi Admin untuk alamat pengambilan",
+  est: "Admin will confirm the pickup address",
   base: 0,
   subsidy: 0,
   fee: 0,
@@ -264,13 +264,13 @@ function getShippingOptions({ prov, kota, kec, billableKg }) {
   const subsidy = instantBase > INSTANT_SUBSIDY_THRESHOLD ? INSTANT_SUBSIDY : 0;
   const instant = {
     id: "Instant",
-    label: "Kurir Instan",
-    est: "Hari ini",
+    label: "Instant Courier",
+    est: "Today",
     base: instantBase,
     subsidy,
     fee: instantBase - subsidy,
     available: instantOk,
-    note: instantOk ? "" : "Hanya tersedia untuk area Kota Samarinda",
+    note: instantOk ? "" : "Only available within Samarinda City",
   };
 
   return [...regular, instant];
@@ -286,7 +286,7 @@ const PRODUCTS = [
     cat: "Headwear",
     price: 185000,
     sizes: ["All Size"],
-    desc: "Topi six-panel nylon crinkle, ringan, cepat kering, strap adjustable. Cocok untuk lari jalan raya maupun trail.",
+    desc: "Six-panel crinkle nylon cap. Lightweight, quick-drying, with an adjustable strap. Made for both road and trail running.",
     images: [
       "/produk/rnt-hat-front.png",
       "/produk/rnt-hat-side.png",
@@ -301,7 +301,7 @@ const PRODUCTS = [
     cat: "Apparel",
     price: 165000,
     sizes: ["S", "M", "L", "XL"],
-    desc: "Kaos lari breathable dengan graphic print. Potongan relaxed, nyaman untuk harian maupun long run.",
+    desc: "Breathable running tee with a graphic print. Relaxed fit, comfortable for daily wear and long runs.",
   },
   {
     id: 3,
@@ -310,16 +310,16 @@ const PRODUCTS = [
     cat: "Apparel",
     price: 245000,
     sizes: ["S", "M", "L", "XL"],
-    desc: "Celana lari dengan inner tight dan kantong utilitas. Bahan ringan, tahan gesekan.",
+    desc: "Running shorts with an inner tight and utility pockets. Lightweight, abrasion-resistant fabric.",
   },
   {
     id: 4,
     hidden: true, // disembunyikan dulu; hapus baris ini untuk menampilkan lagi
     name: "Utility Totebag",
-    cat: "Aksesoris",
+    cat: "Accessories",
     price: 95000,
     sizes: ["One Size"],
-    desc: "Totebag canvas tebal dengan kantong dalam. Muat sepatu lari, botol, dan perlengkapan harian.",
+    desc: "Heavy canvas tote with an inner pocket. Fits running shoes, a bottle, and daily essentials.",
   },
   {
     id: 5,
@@ -328,16 +328,16 @@ const PRODUCTS = [
     cat: "Apparel",
     price: 275000,
     sizes: ["S", "M", "L", "XL"],
-    desc: "Jersey lengan panjang potongan raglan, ventilasi di area punggung. Ideal untuk lari pagi dan trail.",
+    desc: "Raglan long sleeve jersey with back ventilation. Ideal for morning runs and trails.",
   },
   {
     id: 6,
     hidden: true, // disembunyikan dulu; hapus baris ini untuk menampilkan lagi
     name: "Ziplock Gear Pouch",
-    cat: "Aksesoris",
+    cat: "Accessories",
     price: 55000,
     sizes: ["One Size"],
-    desc: "Pouch transparan tahan air untuk ponsel, kunci, dan gel energi saat berlari.",
+    desc: "Clear waterproof pouch for your phone, keys, and energy gels on the run.",
   },
 ];
 
@@ -360,7 +360,7 @@ PRODUCTS.forEach((p) => {
 // Produk yang tampil di toko (produk dengan `hidden: true` tidak dijual sementara)
 const VISIBLE = PRODUCTS.filter((p) => !p.hidden);
 // Menu kategori hanya untuk kategori yang punya produk tampil
-const CATS = ["Semua", ...["Headwear", "Apparel", "Aksesoris"].filter((c) =>
+const CATS = ["All", ...["Headwear", "Apparel", "Accessories"].filter((c) =>
   VISIBLE.some((p) => p.cat === c)
 )];
 
@@ -516,26 +516,26 @@ async function apiAkun(action, data = {}) {
 function pesanAkun(r) {
   switch (r && r.error) {
     case "email_terdaftar":
-      return "Email ini sudah terdaftar. Silakan masuk.";
+      return "This email is already registered. Please sign in.";
     case "login_salah":
-      return "Email atau password salah.";
+      return "Incorrect email or password.";
     case "terkunci":
-      return `Terlalu banyak percobaan. Coba lagi ${r.menit || 15} menit lagi.`;
+      return `Too many attempts. Try again in ${r.menit || 15} minutes.`;
     case "kode_salah":
-      return "Kode salah atau sudah kedaluwarsa.";
+      return "The code is incorrect or has expired.";
     case "terlalu_banyak":
-      return "Pendaftaran sedang penuh. Coba lagi besok.";
+      return "Sign-ups are full right now. Please try again tomorrow.";
     case "email_tidak_valid":
-      return "Format email tidak valid.";
+      return "Invalid email format.";
     case "wa_tidak_valid":
-      return "Nomor WhatsApp tidak valid.";
+      return "Invalid WhatsApp number.";
     case "jaringan":
     case "respons":
-      return "Tidak bisa terhubung ke server. Periksa internet lalu coba lagi.";
+      return "Can't reach the server. Check your connection and try again.";
     case "nonaktif":
-      return "Fitur akun belum aktif.";
+      return "Accounts are not available yet.";
     default:
-      return "Terjadi kesalahan. Coba lagi.";
+      return "Something went wrong. Please try again.";
   }
 }
 
@@ -569,7 +569,7 @@ function hitungBiaya({ subtotal, diskon = 0, courier, kodeUnik }) {
 
 // Cek voucher ke server (GET, hasilnya dibaca langsung)
 async function cekVoucherApi(kode, subtotal, wa) {
-  if (!ORDER_WEBHOOK_URL) return { ok: false, pesan: "Voucher belum aktif." };
+  if (!ORDER_WEBHOOK_URL) return { ok: false, pesan: "Vouchers are not available yet." };
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 15000);
   try {
@@ -584,9 +584,9 @@ async function cekVoucherApi(kode, subtotal, wa) {
     const j = await res.json();
     return j && typeof j === "object"
       ? j
-      : { ok: false, pesan: "Voucher tidak bisa dicek sekarang." };
+      : { ok: false, pesan: "The voucher can't be checked right now." };
   } catch (_) {
-    return { ok: false, error: "jaringan", pesan: "Tidak bisa terhubung. Coba lagi." };
+    return { ok: false, error: "jaringan", pesan: "Can't connect. Please try again." };
   } finally {
     clearTimeout(timer);
   }
@@ -632,7 +632,7 @@ function Img({ p, big, src }) {
       />
       {big && (
         <span className="absolute bottom-3 left-3 font-mono text-[10px] tracking-widest text-neutral-400">
-          FOTO SEGERA HADIR
+          PHOTO COMING SOON
         </span>
       )}
     </div>
@@ -676,14 +676,14 @@ function Galeri({ p }) {
           <>
             <button
               onClick={() => ke(i - 1)}
-              aria-label="Foto sebelumnya"
+              aria-label="Previous photo"
               className="hidden md:flex absolute left-2 top-1/2 -translate-y-1/2 w-10 h-10 items-center justify-center text-2xl hover:text-[#fb452f]"
             >
               ‹
             </button>
             <button
               onClick={() => ke(i + 1)}
-              aria-label="Foto berikutnya"
+              aria-label="Next photo"
               className="hidden md:flex absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 items-center justify-center text-2xl hover:text-[#fb452f]"
             >
               ›
@@ -700,7 +700,7 @@ function Galeri({ p }) {
             <button
               key={src + k}
               onClick={() => ke(k)}
-              aria-label={`Foto ${k + 1}`}
+              aria-label={`Photo ${k + 1}`}
               className={`w-16 shrink-0 border ${
                 k === i ? "border-black" : "border-transparent opacity-60 hover:opacity-100"
               }`}
@@ -723,9 +723,7 @@ function KodeUnikNote({ kode }) {
   const dua = String(kode).padStart(2, "0");
   return (
     <div className="mt-3 border border-black bg-[#fce746] p-3 text-left text-xs leading-relaxed text-black">
-      <b>KODE UNIK WAJIB.</b> Nominal sudah termasuk kode unik <b>{dua}</b> di 2 digit
-      terakhir. Bayar <b>TEPAT</b> sesuai nominal di atas (jangan dibulatkan) agar
-      pembayaran bisa dicek otomatis dan pesananmu cepat diproses.
+      <b>UNIQUE CODE REQUIRED.</b> This amount includes the unique code <b>{dua}</b> in the last 2 digits. Pay the <b>EXACT</b> amount shown above (don't round it) so we can verify your payment and process your order quickly.
     </div>
   );
 }
@@ -741,7 +739,7 @@ function StockNote({ sisa, habis }) {
   if (sisa <= STOCK_LOW)
     return (
       <div className="font-mono text-[11px] tracking-widest text-[#d63a25] mt-3">
-        SISA {sisa}. HAMPIR HABIS
+        ONLY {sisa} LEFT
       </div>
     );
   return null;
@@ -771,7 +769,7 @@ const itemKeranjang = (p, size, qty) => ({
 });
 
 function App() {
-  const [cat, setCat] = useState("Semua");
+  const [cat, setCat] = useState("All");
   // Keranjang tersimpan di browser agar tidak hilang saat halaman dimuat ulang
   const [cart, setCart] = useState(() => {
     try {
@@ -914,7 +912,7 @@ function App() {
   const allOut = (p) => p.sizes.every((s) => soldOut(p, s));
 
   const list = useMemo(
-    () => VISIBLE.filter((p) => cat === "Semua" || p.cat === cat),
+    () => VISIBLE.filter((p) => cat === "All" || p.cat === cat),
     [cat]
   );
   const count = cart.reduce((s, i) => s + i.qty, 0);
@@ -1005,22 +1003,22 @@ function App() {
     const size = sizeOf(p),
       key = p.id + "-" + size;
     const sisa = left(p.id, size);
-    if (sisa <= 0) return flash("Maaf, stok habis");
+    if (sisa <= 0) return flash("Sorry, this item is sold out");
     const inCart = cart.find((i) => i.key === key)?.qty || 0;
-    if (inCart + 1 > sisa) return flash(`Stok tinggal ${sisa}`);
+    if (inCart + 1 > sisa) return flash(`Only ${sisa} left in stock`);
     setCart((c) =>
       c.find((i) => i.key === key)
         ? c.map((i) => (i.key === key ? { ...i, qty: i.qty + 1 } : i))
         : [...c, itemKeranjang(p, size, 1)]
     );
-    flash("Ditambahkan ke keranjang");
+    flash("Added to cart");
   };
 
   const chg = (key, d) => {
     if (d > 0) {
       const it = cart.find((i) => i.key === key);
       if (it && it.qty + d > left(it.id, it.size))
-        return flash(`Stok tinggal ${left(it.id, it.size)}`);
+        return flash(`Only ${left(it.id, it.size)} left in stock`);
     }
     setCart((c) =>
       c
@@ -1051,22 +1049,22 @@ function App() {
   const confirm = async () => {
     if (checking || vBusy || !cart.length) return;
     const e = {};
-    if (!form.nama.trim()) e.nama = "Nama wajib diisi";
+    if (!form.nama.trim()) e.nama = "Name is required";
     if (!/^(\+?62|0)8\d{7,12}$/.test(form.wa.replace(/[\s-]/g, "")))
-      e.wa = "Nomor WhatsApp tidak valid (contoh: 0812xxxxxxx)";
+      e.wa = "Invalid WhatsApp number (e.g. 0812xxxxxxx)";
     if (!isPickup) {
       if (form.alamat.trim().length < 10)
-        e.alamat = "Alamat pengiriman wajib diisi (jalan, nomor, RT/RW)";
-      if (!loc.prov) e.prov = "Pilih provinsi";
-      if (!loc.kota?.name?.trim()) e.kota = "Pilih kota/kabupaten";
-      if (!loc.kec?.name?.trim()) e.kec = "Pilih kecamatan";
+        e.alamat = "Shipping address is required (street, number, RT/RW)";
+      if (!loc.prov) e.prov = "Select a province";
+      if (!loc.kota?.name?.trim()) e.kota = "Select a city/regency";
+      if (!loc.kec?.name?.trim()) e.kec = "Select a district";
       if (!/^\d{5}$/.test(form.kodePos.trim()))
-        e.kodePos = "Kode pos harus 5 digit angka";
+        e.kodePos = "Postal code must be 5 digits";
     }
     if (form.email.trim() && !EMAIL_RE.test(form.email.trim()))
-      e.email = "Format email tidak valid";
+      e.email = "Invalid email format";
     if (!selectedCourier)
-      e.kurir = "Lengkapi alamat lalu pilih kurir, atau pilih Ambil di Toko";
+      e.kurir = "Complete your address and choose a courier, or choose Store Pickup";
     setErrs(e);
     if (Object.keys(e).length) return;
 
@@ -1083,10 +1081,10 @@ function App() {
         const pesan = kurang
           .map((i) => {
             const v = fresh[stockKey(i.id, i.size)];
-            return `${i.name} (${i.size}): ${v <= 0 ? "habis" : "sisa " + v}`;
+            return `${i.name} (${i.size}): ${v <= 0 ? "sold out" : "only " + v}`;
           })
           .join("; ");
-        setErrs({ stok: `Stok berubah — ${pesan}. Sesuaikan keranjang dulu.` });
+        setErrs({ stok: `Stock has changed: ${pesan}. Please update your cart.` });
         return;
       }
     }
@@ -1098,13 +1096,13 @@ function App() {
       setChecking(false);
       if (rv.ok && rv.diskon !== voucher.diskon) {
         setVoucher({ ...voucher, diskon: rv.diskon });
-        setErrs({ voucher: "Potongan voucher berubah. Periksa total lalu konfirmasi lagi." });
+        setErrs({ voucher: "Your voucher discount has changed. Check the total and confirm again." });
         return;
       }
       if (!rv.ok && rv.error !== "jaringan") {
         setVoucher(null);
-        setVMsg(`Voucher ${voucher.kode} dilepas: ${rv.pesan}`);
-        setErrs({ voucher: "Voucher tidak berlaku lagi. Periksa total lalu konfirmasi lagi." });
+        setVMsg(`Voucher ${voucher.kode} removed: ${rv.pesan}`);
+        setErrs({ voucher: "This voucher is no longer valid. Check the total and confirm again." });
         return;
       }
     }
@@ -1128,7 +1126,7 @@ function App() {
       form: isPickup
         ? {
             ...form,
-            alamat: form.alamat.trim() || "AMBIL DI TOKO",
+            alamat: form.alamat.trim() || "STORE PICKUP",
             kodePos: /^\d{5}$/.test(form.kodePos.trim()) ? form.kodePos.trim() : "",
           }
         : form,
@@ -1178,54 +1176,54 @@ function App() {
 
     const metodeBayar =
       o.pay === "qris"
-        ? `QRIS a.n. ${QRIS_NAMA}`
-        : `Transfer Bank ${BANK.bank} (${BANK.no} a.n. ${BANK.nama})`;
+        ? `QRIS to ${QRIS_NAMA}`
+        : `Bank transfer ${BANK.bank} (${BANK.no} a.n. ${BANK.nama})`;
 
     const pesan = [
-      "Halo Admin *INYATIGA*, saya ingin konfirmasi pesanan:",
+      "Hi *INYATIGA* team, I'd like to confirm my order:",
       "",
-      `*No. Order:* ${o.no}`,
-      `*Tanggal:* ${tanggal}`,
+      `*Order No.:* ${o.no}`,
+      `*Date:* ${tanggal}`,
       "",
-      "*DATA PENERIMA*",
-      `Nama: ${o.form.nama}`,
-      `No. WA: ${o.form.wa}`,
+      "*RECIPIENT DETAILS*",
+      `Name: ${o.form.nama}`,
+      `WhatsApp: ${o.form.wa}`,
       ...(o.pickup
         ? [
-            "Pengambilan: *AMBIL DI TOKO*",
-            "Mohon info alamat & waktu pengambilan barang.",
+            "Delivery: *STORE PICKUP*",
+            "Please share the pickup address and time.",
           ]
         : [
-            `Alamat: ${o.form.alamat}`,
-            `Kecamatan: ${o.alamatLengkap.kecamatan}`,
-            `Kota/Kab: ${o.alamatLengkap.kota}`,
-            `Provinsi: ${o.alamatLengkap.provinsi}`,
-            `Kode Pos: ${o.form.kodePos}`,
+            `Address: ${o.form.alamat}`,
+            `District: ${o.alamatLengkap.kecamatan}`,
+            `City/Regency: ${o.alamatLengkap.kota}`,
+            `Province: ${o.alamatLengkap.provinsi}`,
+            `Postal code: ${o.form.kodePos}`,
           ]),
       "",
-      "*RINCIAN PESANAN*",
+      "*ORDER DETAILS*",
       daftarItem,
       "",
-      "*RINGKASAN PEMBAYARAN*",
-      `Subtotal Produk: ${rp(o.subtotal)}`,
+      "*PAYMENT SUMMARY*",
+      `Product subtotal: ${rp(o.subtotal)}`,
       ...(o.pickup
-        ? [`Pengiriman: ${o.courier} (tanpa ongkir)`]
+        ? [`Delivery: ${o.courier} (no shipping fee)`]
         : [
-            `Berat (estimasi): ${(o.beratGram / 1000).toFixed(2)} kg`,
-            `Kurir (${o.courier}): ${rp(o.ongkirBase)}`,
+            `Weight (est.): ${(o.beratGram / 1000).toFixed(2)} kg`,
+            `Courier (${o.courier}): ${rp(o.ongkirBase)}`,
           ]),
       ...(o.subsidy > 0
-        ? [`${o.gratisOngkir ? "GRATIS ONGKIR" : "Subsidi Ongkir"}: -${rp(o.subsidy)}`]
+        ? [`${o.gratisOngkir ? "FREE SHIPPING" : "Shipping subsidy"}: -${rp(o.subsidy)}`]
         : []),
-      `Ongkir Dibayar: ${rp(o.ongkir)}`,
+      `Shipping paid: ${rp(o.ongkir)}`,
       ...(o.diskon > 0 ? [`Voucher ${o.voucher}: -${rp(o.diskon)}`] : []),
-      ...(o.kodeUnik > 0 ? [`Kode Unik: +${rp(o.kodeUnik)}`] : []),
-      `*TOTAL BAYAR: ${rp(o.total)}* (sudah termasuk kode unik, wajib transfer sesuai nominal)`,
+      ...(o.kodeUnik > 0 ? [`Unique code: +${rp(o.kodeUnik)}`] : []),
+      `*TOTAL TO PAY: ${rp(o.total)}* (includes the unique code; please pay this exact amount)`,
       "",
-      `Metode Bayar: ${metodeBayar}`,
-      "Status: Menunggu verifikasi (Bukti transfer terlampir)",
+      `Payment method: ${metodeBayar}`,
+      "Status: Awaiting verification (proof of payment attached)",
       "",
-      "Terima kasih!",
+      "Thank you!",
     ].join("\n");
 
     return `https://wa.me/${WA}?text=${encodeURIComponent(pesan)}`;
@@ -1234,7 +1232,7 @@ function App() {
   // --- Voucher ---
   const pasangVoucher = async () => {
     const kode = vInput.trim().toUpperCase();
-    if (!kode) return setVMsg("Masukkan kode voucher.");
+    if (!kode) return setVMsg("Enter a voucher code.");
     setVBusy(true);
     setVMsg("");
     const r = await cekVoucherApi(kode, subtotal, form.wa);
@@ -1243,7 +1241,7 @@ function App() {
       setVoucher({ kode: r.kode, diskon: r.diskon, deskripsi: r.deskripsi || "" });
       setVInput("");
     } else {
-      setVMsg(r.pesan || "Kode voucher tidak valid.");
+      setVMsg(r.pesan || "Invalid voucher code.");
     }
   };
   const lepasVoucher = () => {
@@ -1266,7 +1264,7 @@ function App() {
       if (r.ok) setVoucher((v) => (v ? { ...v, diskon: r.diskon } : v));
       else if (r.error !== "jaringan") {
         setVoucher(null);
-        setVMsg(`Voucher ${voucher.kode} dilepas: ${r.pesan}`);
+        setVMsg(`Voucher ${voucher.kode} removed: ${r.pesan}`);
       }
     });
     return () => {
@@ -1298,7 +1296,7 @@ function App() {
     setAkunMode("profil");
     if (checkout) {
       setAkunOpen(false); // sedang checkout: langsung kembali, data sudah terisi
-      flash("Berhasil masuk");
+      flash("Signed in");
     }
   };
 
@@ -1316,7 +1314,7 @@ function App() {
     lsSet(SESI_KEY, null);
     setForm((f) => ({ ...f, email: "" }));
     setAkunOpen(false);
-    flash("Kamu sudah keluar");
+    flash("You've signed out");
   };
 
   const submitAkun = async () => {
@@ -1324,19 +1322,19 @@ function App() {
     setAinfo("");
     const email = af.email.trim().toLowerCase();
     if (akunMode !== "profil" && !EMAIL_RE.test(email))
-      return setAerr("Format email tidak valid.");
+      return setAerr("Invalid email format.");
     if (akunMode === "daftar") {
-      if (af.nama.trim().length < 2) return setAerr("Nama wajib diisi.");
+      if (af.nama.trim().length < 2) return setAerr("Name is required.");
       if (!/^(\+?62|0)8\d{7,12}$/.test(af.wa.replace(/[\s-]/g, "")))
-        return setAerr("Nomor WhatsApp tidak valid (contoh: 0812xxxxxxx).");
+        return setAerr("Invalid WhatsApp number (e.g. 0812xxxxxxx).");
     }
     if (akunMode === "daftar" || akunMode === "reset") {
-      if (af.pass.length < 8) return setAerr("Password minimal 8 karakter.");
-      if (af.pass !== af.pass2) return setAerr("Konfirmasi password tidak sama.");
+      if (af.pass.length < 8) return setAerr("Password must be at least 8 characters.");
+      if (af.pass !== af.pass2) return setAerr("Passwords don't match.");
     }
-    if (akunMode === "masuk" && !af.pass) return setAerr("Isi password.");
+    if (akunMode === "masuk" && !af.pass) return setAerr("Enter your password.");
     if (akunMode === "reset" && !/^\d{6}$/.test(af.kode.trim()))
-      return setAerr("Kode terdiri dari 6 angka.");
+      return setAerr("The code has 6 digits.");
 
     setAbusy(true);
     try {
@@ -1344,7 +1342,7 @@ function App() {
         const r = await apiAkun("lupa", { email });
         if (r.ok) {
           setAkunMode("reset");
-          setAinfo("Jika email terdaftar, kode 6 digit sudah dikirim. Cek juga folder spam.");
+          setAinfo("If the email is registered, a 6-digit code has been sent. Check your spam folder too.");
         } else setAerr(pesanAkun(r));
         return;
       }
@@ -1352,7 +1350,7 @@ function App() {
       try {
         pass = await hashPassword(email, af.pass);
       } catch (_) {
-        return setAerr("Browser kamu tidak mendukung pembuatan akun aman. Coba browser lain.");
+        return setAerr("Your browser doesn't support secure sign-up. Please try another browser.");
       }
       let r;
       if (akunMode === "daftar")
@@ -1377,9 +1375,9 @@ function App() {
     const r = await apiAkun("kirim_verifikasi", { sesi });
     if (r.ok && r.sudah) {
       setUser((u) => ({ ...u, verified: true }));
-      flash("Email sudah terverifikasi");
-    } else if (r.ok && r.terkirim) flash("Link verifikasi dikirim ke email kamu");
-    else if (r.ok) flash("Link baru saja dikirim. Cek inbox/spam, coba lagi 10 menit lagi.");
+      flash("Email already verified");
+    } else if (r.ok && r.terkirim) flash("Verification link sent to your email");
+    else if (r.ok) flash("A link was just sent. Check your inbox/spam, or try again in 10 minutes.");
     else flash(pesanAkun(r));
   };
 
@@ -1392,7 +1390,7 @@ function App() {
     const r = await apiAkun("hapus_alamat", { sesi });
     if (r.ok) {
       setUser((u) => ({ ...u, alamat: "", kecamatan: "", kota: "", provinsi: "", kodePos: "", lokasi: null }));
-      flash("Alamat tersimpan dihapus");
+      flash("Saved address removed");
     } else flash(pesanAkun(r));
   };
 
@@ -1461,7 +1459,7 @@ function App() {
   return (
     <div className="min-h-screen bg-white text-black font-sans">
       <div className="bg-[#fce746] text-black text-[10px] md:text-[11px] font-bold tracking-[0.2em] text-center px-4 py-2 uppercase">
-        Gratis ongkir ke seluruh Indonesia untuk belanja di atas {rp(FREE_ONGKIR_MIN)}
+        Free shipping across Indonesia on orders over {rp(FREE_ONGKIR_MIN)}
       </div>
       <header
         className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-neutral-200"
@@ -1472,10 +1470,10 @@ function App() {
             href="/"
             onClick={(e) => {
               e.preventDefault();
-              bukaKategori("Semua");
+              bukaKategori("All");
             }}
             className="flex items-center gap-3 shrink-0"
-            aria-label="INYATIGA, ke beranda"
+            aria-label="INYATIGA, go to home"
           >
             <img src="/logo-bekantan.png" alt="" className="h-10 md:h-14 w-auto" />
             <img
@@ -1487,28 +1485,28 @@ function App() {
           <nav className="hidden md:flex items-center gap-8 text-[12px] tracking-[0.18em] uppercase">
             {navKategori("py-1")}
             <a href="#kontak" className="py-1 border-b-2 border-transparent hover:border-black">
-              Bantuan
+              Help
             </a>
           </nav>
           <div className="flex items-center gap-1 md:gap-3 text-[12px] tracking-[0.12em] uppercase">
             <button
               onClick={() => openAkun("masuk")}
               className="flex items-center gap-2 p-2 uppercase hover:text-[#d63a25]"
-              aria-label="Akun"
+              aria-label="Account"
             >
               {ikonAkun}
               <span className="hidden lg:inline max-w-[120px] truncate">
-                {user ? `Hi, ${(user.nama || "").split(" ")[0]}` : "Masuk"}
+                {user ? `Hi, ${(user.nama || "").split(" ")[0]}` : "Sign in"}
               </span>
             </button>
             <button
               onClick={() => setCartOpen(true)}
               className="flex items-center gap-2 p-2 font-bold uppercase hover:text-[#d63a25]"
-              aria-label={`Keranjang, ${count} barang`}
+              aria-label={`Cart, ${count} items`}
             >
               {ikonCart}
               <span>
-                <span className="hidden sm:inline">Keranjang </span>({count})
+                <span className="hidden sm:inline">Cart </span>({count})
               </span>
             </button>
           </div>
@@ -1521,7 +1519,7 @@ function App() {
       {route.page === "home" && (
         <main id="katalog" className="max-w-7xl mx-auto px-4 md:px-8 pt-8 md:pt-12 pb-20">
           <h1 className="text-[12px] md:text-sm tracking-[0.2em] uppercase mb-8">
-            {cat === "Semua" ? "Semua Produk" : cat}{" "}
+            {cat === "All" ? "All Products" : cat}{" "}
             <span className="font-mono text-neutral-400">{list.length}</span>
           </h1>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-4 md:gap-x-8 gap-y-12 md:gap-y-16">
@@ -1538,11 +1536,11 @@ function App() {
                 href="/"
                 onClick={(e) => {
                   e.preventDefault();
-                  bukaKategori("Semua");
+                  bukaKategori("All");
                 }}
                 className="hover:text-black"
               >
-                Beranda
+                Home
               </a>
               <span className="mx-2">/</span>
               <button onClick={() => bukaKategori(produk.cat)} className="uppercase hover:text-black">
@@ -1558,7 +1556,7 @@ function App() {
                 <div className="mt-3 text-lg">{rp(produk.price)}</div>
 
                 <div className="mt-8 flex justify-between items-baseline text-[11px] tracking-[0.18em] uppercase">
-                  <span className="font-bold">Ukuran</span>
+                  <span className="font-bold">Size</span>
                   <span className="font-mono text-neutral-500">{sizeOf(produk)}</span>
                 </div>
                 <div
@@ -1570,7 +1568,7 @@ function App() {
                     <button
                       key={s}
                       disabled={soldOut(produk, s)}
-                      title={soldOut(produk, s) ? "Habis" : undefined}
+                      title={soldOut(produk, s) ? "Sold out" : undefined}
                       onClick={() => setSizes({ ...sizes, [produk.id]: s })}
                       className={`h-11 text-xs tracking-widest uppercase border ${
                         soldOut(produk, s)
@@ -1590,14 +1588,14 @@ function App() {
                   disabled={allOut(produk)}
                   className={`w-full mt-6 py-4 uppercase tracking-[0.2em] ${BTN_PRIMARY}`}
                 >
-                  {allOut(produk) ? "Sold out" : "Tambah ke keranjang"}
+                  {allOut(produk) ? "Sold out" : "Add to cart"}
                 </Btn>
                 {count > 0 && (
                   <button
                     onClick={() => setCartOpen(true)}
                     className={`w-full mt-3 py-3 text-[11px] tracking-[0.2em] uppercase ${BTN_OUTLINE}`}
                   >
-                    Lihat keranjang ({count})
+                    View cart ({count})
                   </button>
                 )}
 
@@ -1605,23 +1603,23 @@ function App() {
                   {produk.desc}
                 </p>
                 <ul className="mt-6 space-y-2 font-mono text-[10px] md:text-[11px] tracking-widest uppercase text-neutral-500">
-                  <li>Gratis ongkir di atas {rp(FREE_ONGKIR_MIN)}</li>
-                  <li>Bayar via QRIS atau transfer BCA</li>
+                  <li>Free shipping over {rp(FREE_ONGKIR_MIN)}</li>
+                  <li>Pay via QRIS or BCA transfer</li>
                   <li>
                     <a href="/syarat-ketentuan#pengembalian" className="underline hover:text-black">
-                      Retur &amp; penukaran 7 hari
+                      7-day returns &amp; exchanges
                     </a>
                   </li>
                 </ul>
                 <a
                   href={waHref(
-                    `Halo INYATIGA 👋\nSaya mau tanya soal produk.\n\nProduk: ${produk.name}\nUkuran yang dicari: [S / M / L / XL]\nPertanyaan: [tulis pertanyaanmu]\n\nTerima kasih!`
+                    `Hi INYATIGA 👋\nI have a question about a product.\n\nProduct: ${produk.name}\nSize I'm looking for: [S / M / L / XL]\nQuestion: [write your question]\n\nThank you!`
                   )}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-block mt-6 text-xs underline underline-offset-4 hover:text-[#d63a25]"
                 >
-                  Tanya ukuran / stok via WhatsApp
+                  Ask about size / stock on WhatsApp
                 </a>
               </div>
             </div>
@@ -1629,7 +1627,7 @@ function App() {
             {VISIBLE.length > 1 && (
             <section className="mt-24">
               <h2 className="text-[12px] md:text-sm tracking-[0.2em] uppercase mb-8">
-                Produk lainnya
+                More products
               </h2>
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-4 md:gap-x-8 gap-y-12">
                 {VISIBLE.filter((p) => p.id !== produk.id)
@@ -1642,9 +1640,9 @@ function App() {
         ) : (
           <main className="max-w-7xl mx-auto px-4 md:px-8 py-24 text-center">
             <div className="font-mono text-[11px] tracking-widest text-neutral-500">404</div>
-            <h1 className="mt-2 text-lg font-bold uppercase tracking-wide">Produk tidak ditemukan</h1>
-            <Btn onClick={() => bukaKategori("Semua")} className={`mt-6 uppercase tracking-[0.2em] ${BTN_PRIMARY}`}>
-              Lihat semua produk
+            <h1 className="mt-2 text-lg font-bold uppercase tracking-wide">Product not found</h1>
+            <Btn onClick={() => bukaKategori("All")} className={`mt-6 uppercase tracking-[0.2em] ${BTN_PRIMARY}`}>
+              View all products
             </Btn>
           </main>
         ))}
@@ -1656,20 +1654,17 @@ function App() {
         >
           <div>
             <div className="font-mono text-[11px] tracking-widest text-neutral-500 uppercase">
-              Bantuan
+              Help
             </div>
-            <h2 className="text-base font-bold uppercase tracking-[0.15em] mt-2">Kontak Kami</h2>
+            <h2 className="text-base font-bold uppercase tracking-[0.15em] mt-2">Contact Us</h2>
             <p className="text-sm text-neutral-700 mt-3 max-w-md leading-relaxed">
-              Ada pertanyaan soal pesanan atau produk? Hubungi kami lewat WhatsApp.
-              Pilih topik, pesan template akan terisi otomatis. Tinggal lengkapi bagian
-              [dalam kurung], lalu kirim.
+              Questions about an order or a product? Reach us on WhatsApp. Pick a topic and a message template is filled in for you. Just complete the parts [in brackets] and send.
             </p>
             <p className="text-sm mt-3">
-              <b>Jam operasional:</b> setiap hari 08.00–22.00 WITA. Di luar jam tersebut
-              balasan bisa lebih lambat.
+              <b>Opening hours:</b> daily, 08:00–22:00 WITA (GMT+8). Replies may be slower outside these hours.
             </p>
             <a
-              href={waHref("Halo INYATIGA 👋")}
+              href={waHref("Hi INYATIGA 👋")}
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Chat WhatsApp INYATIGA"
@@ -1701,7 +1696,7 @@ function App() {
                 <div className="text-[12px] font-bold uppercase tracking-wide">{b.judul}</div>
                 <div className="text-xs text-neutral-500 mt-1">{b.info}</div>
                 <details className="mt-3 text-xs text-neutral-600">
-                  <summary className="cursor-pointer underline">Lihat isi pesan</summary>
+                  <summary className="cursor-pointer underline">Preview message</summary>
                   <pre className="whitespace-pre-wrap font-sans mt-2 p-2 bg-neutral-50 leading-relaxed">
                     {b.teks}
                   </pre>
@@ -1712,7 +1707,7 @@ function App() {
                   rel="noopener noreferrer"
                   className="mt-4 self-start text-[11px] font-bold tracking-[0.15em] uppercase underline underline-offset-4 hover:text-[#d63a25]"
                 >
-                  Kirim via WhatsApp →
+                  Send on WhatsApp →
                 </a>
               </div>
             ))}
@@ -1726,13 +1721,13 @@ function App() {
             </div>
             <div className="flex flex-wrap gap-x-4 gap-y-1">
               <a href="/syarat-ketentuan" className="underline underline-offset-4">
-                Syarat &amp; Ketentuan
+                Terms &amp; Conditions
               </a>
               <a href="/syarat-ketentuan#privasi" className="underline underline-offset-4">
-                Kebijakan Privasi
+                Privacy Policy
               </a>
               <a href="/syarat-ketentuan#pengembalian" className="underline underline-offset-4">
-                Retur &amp; Penukaran
+                Returns &amp; Exchanges
               </a>
             </div>
             <div>© 2026 INYATIGA. Crafted gear for outdoor lives.</div>
@@ -1753,11 +1748,11 @@ function App() {
         }`}
       >
         <div className="flex items-center justify-between p-4 border-b border-neutral-300">
-          <h3 className="text-[12px] font-bold tracking-[0.2em] uppercase">Keranjang ({count})</h3>
+          <h3 className="text-[12px] font-bold tracking-[0.2em] uppercase">Cart ({count})</h3>
           <button
             onClick={() => setCartOpen(false)}
             className="text-2xl leading-none"
-            aria-label="Tutup"
+            aria-label="Close"
           >
             ×
           </button>
@@ -1765,7 +1760,7 @@ function App() {
         <div className="flex-1 overflow-auto p-4 space-y-4">
           {cart.length === 0 && (
             <p className="text-sm text-neutral-500 text-center mt-16">
-              Keranjang masih kosong.
+              Your cart is empty.
             </p>
           )}
           {cart.map((i) => (
@@ -1786,14 +1781,14 @@ function App() {
                   {i.name}
                 </button>
                 <div className="text-xs text-neutral-500 mt-0.5">
-                  Ukuran: {i.size}
+                  Size: {i.size}
                 </div>
                 <div className="text-sm mt-1">{rp(i.price)}</div>
                 {i.qty > left(i.id, i.size) && (
                   <div className="text-xs text-red-700 font-bold mt-1">
                     {left(i.id, i.size) <= 0
-                      ? "Stok habis — hapus dari keranjang"
-                      : `Stok tinggal ${left(i.id, i.size)} — kurangi jumlah`}
+                      ? "Sold out. Remove from cart"
+                      : `Only ${left(i.id, i.size)} left. Reduce the quantity.`}
                   </div>
                 )}
                 <div className="flex items-center justify-between mt-2">
@@ -1817,7 +1812,7 @@ function App() {
                     onClick={() => del(i.key)}
                     className="text-xs underline text-neutral-600"
                   >
-                    Hapus
+                    Remove
                   </button>
                 </div>
               </div>
@@ -1837,8 +1832,8 @@ function App() {
               }`}
             >
               {subtotal > FREE_ONGKIR_MIN
-                ? "Gratis ongkir ke seluruh Indonesia!"
-                : `Belanja di atas ${rp(FREE_ONGKIR_MIN)} gratis ongkir ke seluruh Indonesia. Tambah lebih dari ${rp(sisaGratis)} lagi.`}
+                ? "Free shipping across Indonesia!"
+                : `Free shipping across Indonesia on orders over ${rp(FREE_ONGKIR_MIN)}. Add over ${rp(sisaGratis)} more to qualify.`}
             </div>
           )}
           <div className="flex justify-between font-bold mb-3">
@@ -1853,7 +1848,7 @@ function App() {
             }}
             className={`w-full ${BTN_PRIMARY}`}
           >
-            LANJUT KE PEMBAYARAN
+            CHECKOUT
           </Btn>
         </div>
       </aside>
@@ -1871,35 +1866,35 @@ function App() {
             <button
               onClick={() => setAkunOpen(false)}
               className="absolute top-3 right-4 text-2xl leading-none"
-              aria-label="Tutup"
+              aria-label="Close"
             >
               ×
             </button>
 
             {akunMode === "profil" && user ? (
               <div>
-                <div className="text-xs tracking-[0.3em] text-neutral-500">AKUN SAYA</div>
+                <div className="text-xs tracking-[0.3em] text-neutral-500">MY ACCOUNT</div>
                 <h2 className="text-2xl font-black mt-1">{user.nama}</h2>
                 <div className="text-sm text-neutral-600 mt-1">
                   {user.email}{" "}
                   {user.verified ? (
-                    <span className="text-[#d63a25] font-bold">· terverifikasi</span>
+                    <span className="text-[#d63a25] font-bold">· verified</span>
                   ) : (
-                    <span className="text-[#8a5a00] font-bold">· belum terverifikasi</span>
+                    <span className="text-[#8a5a00] font-bold">· not verified</span>
                   )}
                 </div>
                 {!user.verified && (
                   <div className="mt-2 text-xs border border-black bg-[#fce746] p-2">
-                    Cek inbox (atau folder spam) untuk link verifikasi email.{" "}
+                    Check your inbox (or spam folder) for the verification link.{" "}
                     <button onClick={kirimVerifikasi} className="underline font-bold">
-                      Kirim ulang link
+                      Resend link
                     </button>
                   </div>
                 )}
                 <div className="text-sm text-neutral-600">{user.wa}</div>
 
                 <h3 className="text-xs font-bold tracking-widest mt-6 mb-2">
-                  ALAMAT PENGIRIMAN TERSIMPAN
+                  SAVED SHIPPING ADDRESS
                 </h3>
                 {user.alamat ? (
                   <div className="border border-neutral-300 bg-white p-3 text-sm leading-relaxed">
@@ -1907,14 +1902,13 @@ function App() {
                     {user.kodePos}
                     <div className="mt-2">
                       <button onClick={hapusAlamat} className="text-xs underline text-neutral-600">
-                        Hapus alamat tersimpan
+                        Remove saved address
                       </button>
                     </div>
                   </div>
                 ) : (
                   <p className="text-sm text-neutral-500 border border-dashed border-neutral-400 p-3">
-                    Belum ada alamat tersimpan. Alamat akan tersimpan saat kamu checkout
-                    (centang "Simpan alamat ini di akun saya").
+                    No saved address yet. Your address will be saved at checkout (tick "Save this address to my account").
                   </p>
                 )}
 
@@ -1926,7 +1920,7 @@ function App() {
                     onChange={(e) => togglePromo(e.target.checked)}
                   />
                   <span>
-                    Kirimi saya info promo &amp; produk baru INYATIGA lewat email/WhatsApp
+                    Send me INYATIGA promos &amp; new product news by email/WhatsApp
                   </span>
                 </label>
 
@@ -1935,10 +1929,10 @@ function App() {
                     onClick={() => setAkunOpen(false)}
                     className={`${BTN_PRIMARY}`}
                   >
-                    LANJUT BELANJA
+                    CONTINUE SHOPPING
                   </Btn>
                   <Btn onClick={logout} className="border border-black">
-                    KELUAR
+                    SIGN OUT
                   </Btn>
                 </div>
               </div>
@@ -1947,7 +1941,7 @@ function App() {
                 <div>
                   <h2 className="text-xl font-black tracking-tight">RETURNING CUSTOMERS</h2>
                   <p className="text-sm text-neutral-600 mt-1">
-                    Masuk untuk checkout lebih cepat dengan alamat tersimpan.
+                    Sign in to check out faster with your saved address.
                   </p>
                   <div className="space-y-3 mt-4">
                     <input
@@ -1974,7 +1968,7 @@ function App() {
                     disabled={abusy}
                     className={`w-full mt-4 ${BTN_PRIMARY}`}
                   >
-                    {abusy ? "MEMPROSES…" : "MASUK"}
+                    {abusy ? "PROCESSING…" : "SIGN IN"}
                   </Btn>
                   <button
                     onClick={() => {
@@ -1983,7 +1977,7 @@ function App() {
                     }}
                     className="text-sm underline mt-3"
                   >
-                    Lupa password?
+                    Forgot password?
                   </button>
                 </div>
                 <div className="md:border-l md:border-neutral-300 md:pl-8">
@@ -1992,8 +1986,7 @@ function App() {
                     Sign up to save your shipping details for a quick checkout in the future.
                   </p>
                   <p className="text-sm text-neutral-500 mt-2">
-                    Daftar gratis pakai email. Alamat pengirimanmu tersimpan, jadi
-                    checkout berikutnya tinggal klik.
+                    Sign up free with your email. Your shipping address is saved, so next time checkout is just a click.
                   </p>
                   <Btn
                     onClick={() => {
@@ -2002,7 +1995,7 @@ function App() {
                     }}
                     className="w-full mt-4 border border-black"
                   >
-                    BUAT AKUN
+                    CREATE ACCOUNT
                   </Btn>
                 </div>
               </div>
@@ -2016,7 +2009,7 @@ function App() {
                   <input
                     className={inp}
                     autoComplete="name"
-                    placeholder="Nama Lengkap"
+                    placeholder="Full name"
                     value={af.nama}
                     onChange={(e) => setAf({ ...af, nama: e.target.value })}
                   />
@@ -2032,7 +2025,7 @@ function App() {
                     className={inp}
                     inputMode="tel"
                     autoComplete="tel"
-                    placeholder="Nomor WhatsApp"
+                    placeholder="WhatsApp number"
                     value={af.wa}
                     onChange={(e) => setAf({ ...af, wa: e.target.value })}
                   />
@@ -2040,7 +2033,7 @@ function App() {
                     className={inp}
                     type="password"
                     autoComplete="new-password"
-                    placeholder="Password (min. 8 karakter)"
+                    placeholder="Password (min. 8 characters)"
                     value={af.pass}
                     onChange={(e) => setAf({ ...af, pass: e.target.value })}
                   />
@@ -2048,7 +2041,7 @@ function App() {
                     className={inp}
                     type="password"
                     autoComplete="new-password"
-                    placeholder="Ulangi password"
+                    placeholder="Repeat password"
                     value={af.pass2}
                     onChange={(e) => setAf({ ...af, pass2: e.target.value })}
                     onKeyDown={(e) => e.key === "Enter" && submitAkun()}
@@ -2062,31 +2055,29 @@ function App() {
                     onChange={(e) => setAf({ ...af, promo: e.target.checked })}
                   />
                   <span>
-                    (Opsional) Saya bersedia menerima info promo &amp; produk baru INYATIGA
-                    lewat email/WhatsApp. Bisa berhenti kapan saja.
+                    (Optional) I'd like to receive INYATIGA promos &amp; new product news by email/WhatsApp. Unsubscribe anytime.
                   </span>
                 </label>
                 <p className="text-xs text-neutral-500 mt-3">
-                  Dengan mendaftar, kamu menyetujui{" "}
+                  By signing up, you agree to the{" "}
                   <a
                     href="/syarat-ketentuan"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="underline font-bold"
                   >
-                    Syarat &amp; Ketentuan
+                    Terms &amp; Conditions
                   </a>{" "}
-                  serta{" "}
+                  and the{" "}
                   <a
                     href="/syarat-ketentuan#privasi"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="underline font-bold"
                   >
-                    Kebijakan Privasi
+                    Privacy Policy
                   </a>{" "}
-                  INYATIGA. Password disimpan dalam bentuk terenkripsi (hash), tidak bisa
-                  dibaca kami.
+                  of INYATIGA. Your password is stored hashed, so we can't read it.
                 </p>
                 {aerr && <p className="text-sm text-red-700 mt-3">{aerr}</p>}
                 <Btn
@@ -2094,7 +2085,7 @@ function App() {
                   disabled={abusy}
                   className={`w-full mt-4 ${BTN_PRIMARY}`}
                 >
-                  {abusy ? "MEMPROSES…" : "DAFTAR"}
+                  {abusy ? "PROCESSING…" : "SIGN UP"}
                 </Btn>
                 <button
                   onClick={() => {
@@ -2103,18 +2094,18 @@ function App() {
                   }}
                   className="text-sm underline mt-3"
                 >
-                  Sudah punya akun? Masuk
+                  Already have an account? Sign in
                 </button>
               </div>
             ) : (
               <div className="max-w-md">
                 <h2 className="text-xl font-black tracking-tight">
-                  {akunMode === "lupa" ? "LUPA PASSWORD" : "ATUR PASSWORD BARU"}
+                  {akunMode === "lupa" ? "FORGOT PASSWORD" : "SET A NEW PASSWORD"}
                 </h2>
                 <p className="text-sm text-neutral-600 mt-1">
                   {akunMode === "lupa"
-                    ? "Masukkan email akunmu, kami kirim kode 6 digit."
-                    : "Masukkan kode dari email dan password barumu."}
+                    ? "Enter your account email and we'll send you a 6-digit code."
+                    : "Enter the code from your email and your new password."}
                 </p>
                 {ainfo && <p className="text-sm text-[#d63a25] font-bold mt-3">{ainfo}</p>}
                 <div className="space-y-3 mt-4">
@@ -2132,7 +2123,7 @@ function App() {
                         className={inp}
                         inputMode="numeric"
                         maxLength={6}
-                        placeholder="Kode 6 digit"
+                        placeholder="6-digit code"
                         value={af.kode}
                         onChange={(e) =>
                           setAf({ ...af, kode: e.target.value.replace(/\D/g, "").slice(0, 6) })
@@ -2142,7 +2133,7 @@ function App() {
                         className={inp}
                         type="password"
                         autoComplete="new-password"
-                        placeholder="Password baru (min. 8 karakter)"
+                        placeholder="New password (min. 8 characters)"
                         value={af.pass}
                         onChange={(e) => setAf({ ...af, pass: e.target.value })}
                       />
@@ -2150,7 +2141,7 @@ function App() {
                         className={inp}
                         type="password"
                         autoComplete="new-password"
-                        placeholder="Ulangi password baru"
+                        placeholder="Repeat new password"
                         value={af.pass2}
                         onChange={(e) => setAf({ ...af, pass2: e.target.value })}
                       />
@@ -2163,7 +2154,7 @@ function App() {
                   disabled={abusy}
                   className={`w-full mt-4 ${BTN_PRIMARY}`}
                 >
-                  {abusy ? "MEMPROSES…" : akunMode === "lupa" ? "KIRIM KODE" : "SIMPAN PASSWORD"}
+                  {abusy ? "PROCESSING…" : akunMode === "lupa" ? "SEND CODE" : "SAVE PASSWORD"}
                 </Btn>
                 <button
                   onClick={() => {
@@ -2173,7 +2164,7 @@ function App() {
                   }}
                   className="text-sm underline mt-3"
                 >
-                  Kembali ke Masuk
+                  Back to sign in
                 </button>
               </div>
             )}
@@ -2192,45 +2183,45 @@ function App() {
                     Checkout
                   </h2>
                   <button onClick={closeAll} className="text-sm underline">
-                    Kembali
+                    Back
                   </button>
                 </div>
                 {user ? (
                   <div className="mb-5 border border-neutral-300 bg-white p-3 text-sm flex flex-wrap items-center justify-between gap-2">
                     <span>
-                      Masuk sebagai <b>{user.email}</b>
+                      Signed in as <b>{user.email}</b>
                     </span>
                     {user.alamat && (
                       <button
                         onClick={() => applyProfile(user, true)}
                         className="underline font-bold"
                       >
-                        Pakai alamat tersimpan
+                        Use saved address
                       </button>
                     )}
                   </div>
                 ) : (
                   <div className="mb-5 border border-dashed border-neutral-400 p-3 text-sm">
-                    <b>Sudah punya akun?</b>{" "}
+                    <b>Have an account?</b>{" "}
                     <button onClick={() => openAkun("masuk")} className="underline">
-                      Masuk
+                      Sign in
                     </button>{" "}
-                    untuk mengisi data otomatis. <b>New customer?</b>{" "}
+                    to fill in your details automatically. <b>New customer?</b>{" "}
                     <button onClick={() => openAkun("daftar")} className="underline">
-                      Daftar
+                      Sign up
                     </button>{" "}
-                    agar alamat tersimpan untuk checkout berikutnya.
+                    to save your address for next time.
                   </div>
                 )}
                 <h3 className="text-xs font-bold tracking-widest mb-3">
-                  PESANAN KAMU ({count})
+                  YOUR ORDER ({count})
                 </h3>
                 <div className="border border-neutral-300 bg-white divide-y divide-neutral-200">
                   {cart.length === 0 && (
                     <div className="p-4 text-sm text-neutral-500 text-center">
-                      Keranjang kosong.{" "}
+                      Your cart is empty.{" "}
                       <button onClick={closeAll} className="underline font-bold">
-                        Kembali belanja
+                        Continue shopping
                       </button>
                     </div>
                   )}
@@ -2244,13 +2235,13 @@ function App() {
                       <div className="flex-1 min-w-0">
                         <div className="text-sm font-bold leading-snug">{i.name}</div>
                         <div className="text-xs text-neutral-500 mt-0.5">
-                          Ukuran: {i.size} · {rp(i.price)}
+                          Size: {i.size} · {rp(i.price)}
                         </div>
                         {i.qty > left(i.id, i.size) && (
                           <div className="text-xs text-red-700 font-bold mt-1">
                             {left(i.id, i.size) <= 0
-                              ? "Stok habis. Hapus dari pesanan."
-                              : `Stok tinggal ${left(i.id, i.size)}. Kurangi jumlah.`}
+                              ? "Sold out. Remove it from your order."
+                              : `Only ${left(i.id, i.size)} left. Reduce the quantity.`}
                           </div>
                         )}
                         <div className="flex items-center justify-between mt-2">
@@ -2258,7 +2249,7 @@ function App() {
                             <button
                               onClick={() => chg(i.key, -1)}
                               className="w-8 h-8 font-bold"
-                              aria-label="Kurangi"
+                              aria-label="Decrease"
                             >
                               −
                             </button>
@@ -2267,7 +2258,7 @@ function App() {
                               onClick={() => chg(i.key, 1)}
                               disabled={i.qty >= left(i.id, i.size)}
                               className="w-8 h-8 font-bold disabled:opacity-30"
-                              aria-label="Tambah"
+                              aria-label="Increase"
                             >
                               +
                             </button>
@@ -2276,7 +2267,7 @@ function App() {
                             onClick={() => del(i.key)}
                             className="text-xs underline text-neutral-600"
                           >
-                            Hapus
+                            Remove
                           </button>
                         </div>
                       </div>
@@ -2288,24 +2279,24 @@ function App() {
                 </div>
 
                 <div className="mt-3 border border-neutral-300 bg-white p-3">
-                  <div className="text-xs font-bold tracking-widest mb-2">KODE VOUCHER</div>
+                  <div className="text-xs font-bold tracking-widest mb-2">VOUCHER CODE</div>
                   {voucher ? (
                     <div className="flex items-center justify-between gap-3 text-sm">
                       <div>
-                        <b>{voucher.kode}</b> terpasang. Hemat <b>{rp(voucher.diskon)}</b>
+                        <b>{voucher.kode}</b> applied. You save <b>{rp(voucher.diskon)}</b>
                         {voucher.deskripsi && (
                           <div className="text-xs text-neutral-500">{voucher.deskripsi}</div>
                         )}
                       </div>
                       <button onClick={lepasVoucher} className="text-xs underline shrink-0">
-                        Lepas
+                        Remove
                       </button>
                     </div>
                   ) : (
                     <div className="flex gap-2">
                       <input
                         className={`${inp} min-w-0 uppercase`}
-                        placeholder="Masukkan kode voucher"
+                        placeholder="Enter voucher code"
                         autoCapitalize="characters"
                         value={vInput}
                         onChange={(e) => {
@@ -2319,7 +2310,7 @@ function App() {
                         disabled={vBusy || !cart.length}
                         className={`${BTN_PRIMARY} shrink-0`}
                       >
-                        {vBusy ? "…" : "PAKAI"}
+                        {vBusy ? "…" : "APPLY"}
                       </Btn>
                     </div>
                   )}
@@ -2330,13 +2321,13 @@ function App() {
                 </div>
 
                 <h3 className="text-xs font-bold tracking-widest mt-8 mb-3">
-                  DATA PEMBELI
+                  CONTACT DETAILS
                 </h3>
                 <div className="space-y-3">
                   <div>
                     <input
                       className={inp}
-                      placeholder="Nama Lengkap"
+                      placeholder="Full name"
                       value={form.nama}
                       onChange={(e) =>
                         setForm({ ...form, nama: e.target.value })
@@ -2350,7 +2341,7 @@ function App() {
                     <input
                       className={inp}
                       inputMode="tel"
-                      placeholder="Nomor WhatsApp"
+                      placeholder="WhatsApp number"
                       value={form.wa}
                       onChange={(e) =>
                         setForm({ ...form, wa: e.target.value })
@@ -2369,7 +2360,7 @@ function App() {
                       placeholder={
                         user
                           ? "Email"
-                          : "Email (opsional, untuk konfirmasi pesanan)"
+                          : "Email (optional, for order confirmation)"
                       }
                       value={user ? user.email : form.email}
                       readOnly={!!user}
@@ -2382,12 +2373,11 @@ function App() {
                 </div>
 
                 <h3 className="text-xs font-bold tracking-widest mt-8 mb-3">
-                  ALAMAT PENGIRIMAN
+                  SHIPPING ADDRESS
                 </h3>
                 {provManual && (
                   <p className="text-xs text-neutral-600 bg-neutral-100 p-3 mb-3">
-                    Daftar wilayah belum bisa dimuat (periksa koneksi). Pilih
-                    provinsi, lalu isi kota dan kecamatan secara manual.
+                    The region list couldn't load (check your connection). Select a province, then type the city and district manually.
                   </p>
                 )}
                 <div className="space-y-3">
@@ -2395,7 +2385,7 @@ function App() {
                     <textarea
                       rows="3"
                       className={inp}
-                      placeholder="Alamat Pengiriman (nama jalan, nomor rumah, RT/RW, patokan)"
+                      placeholder="Shipping address (street, house number, RT/RW, landmark)"
                       value={form.alamat}
                       onChange={(e) =>
                         setForm({ ...form, alamat: e.target.value })
@@ -2412,10 +2402,10 @@ function App() {
                       value={loc.prov ? optKey(loc.prov) : ""}
                       onChange={onProv}
                       disabled={provs.loading}
-                      aria-label="Provinsi"
+                      aria-label="Province"
                     >
                       <option value="">
-                        {provs.loading ? "Memuat provinsi..." : "Pilih Provinsi"}
+                        {provs.loading ? "Loading provinces..." : "Select province"}
                       </option>
                       {provList.map((o) => (
                         <option key={optKey(o)} value={optKey(o)}>
@@ -2432,7 +2422,7 @@ function App() {
                     {kotaManual ? (
                       <input
                         className={inp}
-                        placeholder="Kota / Kabupaten"
+                        placeholder="City / Regency"
                         disabled={!loc.prov}
                         value={loc.kota?.name || ""}
                         onChange={(e) =>
@@ -2448,14 +2438,14 @@ function App() {
                         value={loc.kota ? optKey(loc.kota) : ""}
                         onChange={onKota}
                         disabled={!loc.prov || kotas.loading}
-                        aria-label="Kota atau Kabupaten"
+                        aria-label="City or Regency"
                       >
                         <option value="">
                           {!loc.prov
-                            ? "Pilih provinsi dulu"
+                            ? "Select a province first"
                             : kotas.loading
-                              ? "Memuat kota..."
-                              : "Pilih Kota / Kabupaten"}
+                              ? "Loading cities..."
+                              : "Select city / regency"}
                         </option>
                         {kotas.data.map((o) => (
                           <option key={optKey(o)} value={optKey(o)}>
@@ -2473,7 +2463,7 @@ function App() {
                     {kecManual ? (
                       <input
                         className={inp}
-                        placeholder="Kecamatan"
+                        placeholder="District"
                         disabled={!loc.kota?.name?.trim()}
                         value={loc.kec?.name || ""}
                         onChange={(e) =>
@@ -2489,14 +2479,14 @@ function App() {
                         value={loc.kec ? optKey(loc.kec) : ""}
                         onChange={onKec}
                         disabled={!loc.kota || kecs.loading}
-                        aria-label="Kecamatan"
+                        aria-label="District"
                       >
                         <option value="">
                           {!loc.kota
-                            ? "Pilih kota dulu"
+                            ? "Select a city first"
                             : kecs.loading
-                              ? "Memuat kecamatan..."
-                              : "Pilih Kecamatan"}
+                              ? "Loading districts..."
+                              : "Select district"}
                         </option>
                         {kecs.data.map((o) => (
                           <option key={optKey(o)} value={optKey(o)}>
@@ -2515,7 +2505,7 @@ function App() {
                       className={inp}
                       inputMode="numeric"
                       maxLength={5}
-                      placeholder="Kode Pos (5 digit)"
+                      placeholder="Postal code (5 digits)"
                       value={form.kodePos}
                       onChange={(e) =>
                         setForm({
@@ -2538,24 +2528,21 @@ function App() {
                       checked={saveAddr}
                       onChange={(e) => setSaveAddr(e.target.checked)}
                     />
-                    <span>Simpan alamat ini di akun saya untuk checkout berikutnya</span>
+                    <span>Save this address to my account for next time</span>
                   </label>
                 )}
                 <h3 className="text-xs font-bold tracking-widest mt-8 mb-3">
-                  KURIR PENGIRIMAN
+                  SHIPPING METHOD
                 </h3>
                 <div className="space-y-2">
                     {!addressReady ? (
                       <p className="text-sm text-neutral-500 border border-dashed border-neutral-400 p-4">
-                        Pilih Provinsi, Kota, dan Kecamatan untuk melihat tarif ongkir
-                        ke alamatmu.
+                        Select your province, city, and district to see shipping rates to your address.
                       </p>
                     ) : (
                       <p className="text-xs text-neutral-500">
-                        Berat paket ± {(totalWeight / 1000).toFixed(2)} kg (dihitung{" "}
-                        {billableKg} kg). Tarif berupa estimasi; bila ada selisih
-                        dengan tarif resmi kurir, admin akan konfirmasi lewat
-                        WhatsApp.
+                        Package weight ± {(totalWeight / 1000).toFixed(2)} kg (billed as{" "}
+                        {billableKg} kg). Rates are estimates; if the courier's official rate differs, our admin will confirm via WhatsApp.
                       </p>
                     )}
                     {options.map((c) => (
@@ -2585,7 +2572,7 @@ function App() {
                                 ? c.note
                                 : c.pickup
                                   ? c.est
-                                  : `Estimasi ${c.est}`}
+                                  : `Est. ${c.est}`}
                             </span>
                           </span>
                         </span>
@@ -2593,7 +2580,7 @@ function App() {
                           <span className="text-sm font-bold text-right">
                             Rp0
                             <span className="block text-[11px] font-bold text-[#d63a25]">
-                              TANPA ONGKIR
+                              NO SHIPPING FEE
                             </span>
                           </span>
                         )}
@@ -2607,12 +2594,12 @@ function App() {
                             {biaya.free ? "Rp0" : rp(c.fee)}
                             {biaya.free ? (
                               <span className="block text-[11px] font-bold text-[#d63a25]">
-                                GRATIS ONGKIR
+                                FREE SHIPPING
                               </span>
                             ) : (
                               c.subsidy > 0 && (
                                 <span className="block text-[11px] font-bold text-[#d63a25]">
-                                  Subsidi {rp(c.subsidy)}
+                                  Subsidy {rp(c.subsidy)}
                                 </span>
                               )
                             )}
@@ -2622,9 +2609,7 @@ function App() {
                     ))}
                     {isPickup && (
                       <p className="text-xs border border-black bg-[#fce746] p-3">
-                        Alamat pengiriman tidak wajib diisi untuk Ambil di Toko. Setelah
-                        pesanan dikonfirmasi, admin akan mengirimkan alamat dan waktu
-                        pengambilan lewat WhatsApp.
+                        A shipping address isn't required for Store Pickup. Once your order is confirmed, our admin will send the pickup address and time via WhatsApp.
                       </p>
                     )}
                 </div>
@@ -2633,12 +2618,12 @@ function App() {
                 )}
 
                 <h3 className="text-xs font-bold tracking-widest mt-8 mb-3">
-                  METODE PEMBAYARAN
+                  PAYMENT METHOD
                 </h3>
                 <div className="space-y-2">
                   {[
                     ["qris", "QRIS (Instant Scan)"],
-                    ["bank", "Transfer Bank Manual"],
+                    ["bank", "Manual bank transfer"],
                   ].map(([k, l]) => (
                     <label
                       key={k}
@@ -2671,10 +2656,10 @@ function App() {
                       download="QRIS-INYATIGA.png"
                       className="inline-block mt-2 text-xs underline underline-offset-4 hover:text-[#d63a25]"
                     >
-                      Simpan gambar QRIS (untuk bayar dari HP yang sama)
+                      Save the QRIS image (to pay from the same phone)
                     </a>
                     <div className="mt-3 text-sm font-bold">
-                      Scan QRIS a.n. {QRIS_NAMA}
+                      Scan the QRIS for {QRIS_NAMA}
                     </div>
                     <div className="text-2xl font-black mt-1">
                       {siapBayar ? rp(total) : "—"}
@@ -2682,25 +2667,21 @@ function App() {
                     {siapBayar && <KodeUnikNote kode={biaya.kode} />}
                     {!siapBayar && (
                       <p className="text-xs text-neutral-500">
-                        Lengkapi alamat dan pilih kurir (atau Ambil di Toko) untuk melihat total bayar.
+                        Complete your address and choose a courier (or Store Pickup) to see the total.
                       </p>
                     )}
                     <ol className="text-xs text-neutral-600 mt-3 text-left list-decimal pl-5 space-y-1">
                       <li>
-                        Buka aplikasi e-wallet atau mobile banking yang
-                        mendukung QRIS.
+                        Open an e-wallet or mobile banking app that supports QRIS.
                       </li>
                       <li>
-                        Scan kode QR di atas (atau unggah gambar QRIS yang
-                        disimpan), pastikan nama merchant <b>{QRIS_NAMA}</b>.
+                        Scan the QR code above (or upload the saved QRIS image) and check that the merchant name is <b>{QRIS_NAMA}</b>.
                       </li>
                       <li>
-                        Ketik nominal <b>tepat</b> sesuai total bayar di atas,
-                        termasuk kode unik di 2 digit terakhir.
+                        Enter the <b>exact</b> total shown above, including the unique code in the last 2 digits.
                       </li>
                       <li>
-                        Simpan bukti pembayaran, lalu kirim lewat WhatsApp setelah
-                        konfirmasi pesanan.
+                        Save your proof of payment, then send it on WhatsApp after confirming your order.
                       </li>
                     </ol>
 
@@ -2711,7 +2692,7 @@ function App() {
                     <div className="text-xs text-neutral-500">Bank</div>
                     <div className="font-bold">{BANK.bank}</div>
                     <div className="text-xs text-neutral-500 mt-3">
-                      No. Rekening
+                      Account number
                     </div>
                     <div className="flex items-center justify-between gap-3">
                       <div className="text-2xl font-black tracking-wider">
@@ -2726,16 +2707,16 @@ function App() {
                             : "border-neutral-400"
                         }`}
                       >
-                        {copied ? "Tersalin!" : "Salin No. Rekening"}
+                        {copied ? "Copied!" : "Copy account number"}
                       </button>
                     </div>
                     <div className="text-xs text-neutral-500 mt-3">
-                      Atas Nama
+                      Account name
                     </div>
                     <div className="font-bold">{BANK.nama}</div>
                     <div className="mt-4 pt-3 border-t border-neutral-200 text-sm">
-                      Total transfer:{" "}
-                      <b>{siapBayar ? rp(total) : "— (lengkapi alamat dulu)"}</b>
+                      Transfer total:{" "}
+                      <b>{siapBayar ? rp(total) : "— (complete your address first)"}</b>
                     </div>
                     {siapBayar && <KodeUnikNote kode={biaya.kode} />}
                   </div>
@@ -2763,26 +2744,26 @@ function App() {
                   {selectedCourier ? (
                     <>
                       <div className="flex justify-between">
-                        <span>Ongkir ({selectedCourier.label})</span>
+                        <span>Shipping ({selectedCourier.label})</span>
                         <span>{rp(selectedCourier.base)}</span>
                       </div>
                       {biaya.subsidy > 0 && (
                         <div className="flex justify-between text-[#d63a25] font-bold">
-                          <span>{biaya.free ? "Gratis Ongkir" : "Subsidi Ongkir"}</span>
+                          <span>{biaya.free ? "Free shipping" : "Shipping subsidy"}</span>
                           <span>−{rp(biaya.subsidy)}</span>
                         </div>
                       )}
                       {biaya.kode > 0 && (
                         <div className="flex justify-between">
-                          <span>Kode unik pembayaran</span>
+                          <span>Unique payment code</span>
                           <span>+{rp(biaya.kode)}</span>
                         </div>
                       )}
                     </>
                   ) : (
                     <div className="flex justify-between text-neutral-500">
-                      <span>Ongkir</span>
-                      <span>Pilih alamat dulu</span>
+                      <span>Shipping</span>
+                      <span>Select an address first</span>
                     </div>
                   )}
                   <div className="flex justify-between font-black text-lg pt-1">
@@ -2791,16 +2772,16 @@ function App() {
                   </div>
                 </div>
                 <p className="text-xs text-neutral-500 mt-4">
-                  Dengan menekan Konfirmasi Pesanan, kamu menyetujui{" "}
+                  By clicking Confirm Order, you agree to the{" "}
                   <a
                     href="/syarat-ketentuan"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="underline font-bold text-neutral-700"
                   >
-                    Syarat &amp; Ketentuan
+                    Terms &amp; Conditions
                   </a>{" "}
-                  INYATIGA, termasuk kewajiban membayar sesuai nominal dengan kode unik.
+                  of INYATIGA, including paying the exact amount with the unique code.
                 </p>
                 {errs.stok && (
                   <p className="text-sm text-red-700 mt-4 font-bold">{errs.stok}</p>
@@ -2811,23 +2792,22 @@ function App() {
                   className={`w-full mt-6 ${BTN_PRIMARY}`}
                 >
                   {checking
-                    ? "MEMERIKSA…"
+                    ? "CHECKING…"
                     : vBusy
-                      ? "MENGHITUNG VOUCHER…"
-                      : "KONFIRMASI PESANAN"}
+                      ? "APPLYING VOUCHER…"
+                      : "CONFIRM ORDER"}
                 </Btn>
               </>
             ) : (
               <div className="py-6">
                 <div className="text-xs tracking-[0.3em] text-neutral-500">
-                  PESANAN DITERIMA
+                  ORDER RECEIVED
                 </div>
                 <h2 className="text-3xl font-black mt-1">{order.no}</h2>
                 <p className="text-sm text-neutral-600 mt-2">
-                  Terima kasih, {order.form.nama}! Selesaikan pembayaran lalu
-                  kirim bukti lewat WhatsApp agar pesanan segera kami proses.
+                  Thank you, {order.form.nama}! Complete your payment and send the proof on WhatsApp so we can process your order.
                   {(user?.email || order.form.email) &&
-                    ` Rincian pesanan juga dikirim ke ${user?.email || order.form.email}.`}
+                    ` Order details were also sent to ${user?.email || order.form.email}.`}
                 </p>
                 <div className="bg-white border border-neutral-300 p-4 mt-5 text-sm space-y-1">
                   {order.items.map((i) => (
@@ -2839,12 +2819,12 @@ function App() {
                     </div>
                   ))}
                   <div className="flex justify-between pt-2 border-t border-neutral-200">
-                    <span>Ongkir ({order.courier})</span>
+                    <span>Shipping ({order.courier})</span>
                     <span>{rp(order.ongkirBase)}</span>
                   </div>
                   {order.subsidy > 0 && (
                     <div className="flex justify-between text-[#d63a25] font-bold">
-                      <span>{order.gratisOngkir ? "Gratis Ongkir" : "Subsidi Ongkir"}</span>
+                      <span>{order.gratisOngkir ? "Free shipping" : "Shipping subsidy"}</span>
                       <span>−{rp(order.subsidy)}</span>
                     </div>
                   )}
@@ -2856,31 +2836,30 @@ function App() {
                   )}
                   {order.kodeUnik > 0 && (
                     <div className="flex justify-between">
-                      <span>Kode unik pembayaran</span>
+                      <span>Unique payment code</span>
                       <span>+{rp(order.kodeUnik)}</span>
                     </div>
                   )}
                   <div className="text-xs text-neutral-500 pt-1">
                     {order.pickup ? (
                       <>
-                        <b className="text-black">Ambil di Toko.</b> Admin akan
-                        mengonfirmasi alamat dan waktu pengambilan lewat WhatsApp.
+                        <b className="text-black">Store Pickup.</b> Our admin will confirm the pickup address and time via WhatsApp.
                       </>
                     ) : (
                       <>
-                        Dikirim ke: {order.form.alamat}, {order.alamatLengkap.kecamatan},{" "}
+                        Ship to: {order.form.alamat}, {order.alamatLengkap.kecamatan},{" "}
                         {order.alamatLengkap.kota}, {order.alamatLengkap.provinsi}{" "}
                         {order.form.kodePos}
                       </>
                     )}
                   </div>
                   <div className="flex justify-between font-black text-lg">
-                    <span>Total Bayar</span>
+                    <span>Total to pay</span>
                     <span>{rp(order.total)}</span>
                   </div>
                   <KodeUnikNote kode={order.kodeUnik} />
                   <div className="text-xs text-neutral-500 pt-1">
-                    Metode:{" "}
+                    Method:{" "}
                     {order.pay === "qris"
                       ? "QRIS"
                       : `Transfer ${BANK.bank} ${BANK.no} a.n. ${BANK.nama}`}
@@ -2892,14 +2871,14 @@ function App() {
                   rel="noopener noreferrer"
                   className="block text-center mt-6 px-5 py-3 text-sm font-bold bg-[#25D366] text-black"
                 >
-                  KIRIM BUKTI TRANSFER VIA WHATSAPP
+                  SEND PROOF OF PAYMENT ON WHATSAPP
                 </a>
                 <button
                   type="button"
                   onClick={closeAll}
                   className="block mx-auto mt-4 text-sm underline"
                 >
-                  Kembali ke toko
+                  Back to shop
                 </button>
               </div>
             )}

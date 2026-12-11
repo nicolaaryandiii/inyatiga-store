@@ -9,203 +9,203 @@ import {
 } from "./App.jsx";
 
 /* =====================================================================
-   SYARAT & KETENTUAN INYATIGA
-   Disusun mengikuti struktur "Terms & Conditions Template #1: Retail"
-   dari Midtrans, lalu disesuaikan dengan aturan yang berlaku di website.
-   Ubah PEMILIK / BERLAKU_SEJAK di bawah bila ada perubahan.
+   INYATIGA TERMS & CONDITIONS (English)
+   Based on the structure of Midtrans "Terms & Conditions Template #1: Retail",
+   adapted to the rules that apply on this website.
+   Update OWNER / EFFECTIVE_DATE below when anything changes.
    ===================================================================== */
-const PEMILIK = "Nicola Aryandi Putra";
-const DOMISILI = "Samarinda, Kalimantan Timur";
-const BERLAKU_SEJAK = "8 Desember 2026";
+const OWNER = "Nicola Aryandi Putra";
+const DOMICILE = "Samarinda, East Kalimantan, Indonesia";
+const EFFECTIVE_DATE = "8 December 2026";
 
 const rp = (n) => "Rp" + n.toLocaleString("id-ID");
 
-// Satu bagian = { id, judul, isi: [paragraf (string) | { list: [string] }] }
+// One section = { id, judul (title), isi: [paragraph (string) | { list: [string] }] }
 const BAGIAN = [
   {
     id: "ketentuan-penggunaan",
-    judul: "Ketentuan Penggunaan",
+    judul: "Conditions of Use",
     isi: [
-      "Website INYATIGA disediakan untuk kamu sebagai pengguna dengan syarat kamu menerima seluruh syarat, ketentuan, dan pemberitahuan yang tercantum atau dirujuk di halaman ini, serta syarat, ketentuan, perjanjian, dan pemberitahuan tambahan yang berlaku pada halaman atau bagian tertentu dari website ini.",
+      "The INYATIGA website is offered to you, the user, on the condition that you accept all terms, conditions, and notices stated or referred to on this page, as well as any additional terms, conditions, agreements, and notices that apply to particular pages or sections of this website.",
     ],
   },
   {
     id: "gambaran-umum",
-    judul: "Gambaran Umum",
+    judul: "Overview",
     isi: [
-      "Dengan menggunakan website ini, kamu menyetujui seluruh syarat, ketentuan, dan pemberitahuan di halaman ini, serta panduan atau aturan lain yang berlaku pada bagian mana pun dari website ini, tanpa batasan atau pengecualian. Mohon baca dengan saksama.",
-      "Jika kamu tidak menyetujui Syarat & Ketentuan ini, kamu harus segera meninggalkan website dan berhenti menggunakan informasi maupun produk dari website ini.",
+      "By using this website, you agree to all the terms, conditions, and notices on this page, as well as any guidelines or rules that apply to any part of this website, without limitation or exception. Please read them carefully.",
+      "If you do not agree to these Terms & Conditions, you must leave the website immediately and stop using any information or products from it.",
     ],
   },
   {
     id: "perubahan",
-    judul: "Perubahan Website serta Syarat & Ketentuan",
+    judul: "Changes to the Website and These Terms",
     isi: [
-      "INYATIGA berhak mengubah, memperbarui, atau menghentikan syarat, ketentuan, dan pemberitahuan yang berlaku di website ini, termasuk tautan, konten, informasi, harga, dan materi lain yang ditawarkan, sewaktu-waktu tanpa pemberitahuan sebelumnya atau kewajiban lebih lanjut kepada kamu, kecuali bila dinyatakan lain.",
-      "Kami berhak menyesuaikan harga dari waktu ke waktu. Jika terjadi kesalahan harga, kesalahan sistem, atau ketidaksesuaian rincian pesanan (misalnya total pembayaran tidak sesuai harga katalog), INYATIGA berhak menolak atau membatalkan pesanan tersebut. Bila pesanan sudah dibayar, dana dikembalikan penuh.",
-      "Dengan tetap menggunakan website setelah perubahan tersebut, kamu dianggap setuju untuk terikat pada perubahan itu.",
+      "INYATIGA may change, update, or discontinue the terms, conditions, and notices that apply to this website, including links, content, information, prices, and any other material offered, at any time and without prior notice or further obligation to you, unless stated otherwise.",
+      "We may adjust prices from time to time. In the event of a pricing error, a system error, or an inconsistency in the order details (for example, a payment total that does not match the catalogue price), INYATIGA may refuse or cancel the order. If the order has already been paid, the payment will be refunded in full.",
+      "By continuing to use the website after such changes, you agree to be bound by them.",
     ],
   },
   {
     id: "hak-cipta",
-    judul: "Hak Cipta",
+    judul: "Copyright",
     isi: [
-      "Website ini dimiliki dan dikelola oleh INYATIGA. Kecuali dinyatakan lain, seluruh materi di website ini, termasuk nama dan logo INYATIGA, desain produk, grafis, foto, dan teks, adalah milik INYATIGA dan dilindungi oleh hukum hak cipta Republik Indonesia serta hukum hak cipta lain yang berlaku.",
-      "Tidak ada materi yang diterbitkan INYATIGA di website ini, baik seluruhnya maupun sebagian, yang boleh disalin, diperbanyak, diubah, diterbitkan ulang, diunggah, diunggah ke media sosial, dikirim, atau disebarkan dalam bentuk atau cara apa pun tanpa izin tertulis dari INYATIGA.",
+      "This website is owned and operated by INYATIGA. Unless stated otherwise, all material on this website, including the INYATIGA name and logo, product designs, graphics, photos, and text, belongs to INYATIGA and is protected by the copyright laws of the Republic of Indonesia and other applicable copyright laws.",
+      "No material published by INYATIGA on this website, in whole or in part, may be copied, reproduced, modified, republished, uploaded, posted to social media, transmitted, or distributed in any form or by any means without written permission from INYATIGA.",
     ],
   },
   {
     id: "akun",
-    judul: "Pendaftaran Akun",
+    judul: "Account Registration",
     isi: [
-      "Kamu dapat berbelanja tanpa akun. Akun bersifat opsional dan dapat dibuat dengan email dan password untuk menyimpan data pengiriman sehingga checkout berikutnya lebih cepat.",
+      "You can shop without an account. Accounts are optional and can be created with an email address and password to save your shipping details for a faster checkout next time.",
       {
         list: [
-          "Kamu wajib memberikan data yang benar, akurat, dan terbaru pada formulir pendaftaran, dan memverifikasi email melalui link yang kami kirim.",
-          "Kamu bertanggung jawab penuh menjaga kerahasiaan email dan password akunmu, serta atas semua aktivitas yang terjadi melalui akunmu.",
-          "Kamu tidak boleh menyalahgunakan atau membagikan password, memalsukan identitas atau hubungan dengan pihak lain, menyamar sebagai orang atau badan lain, atau mendaftarkan email milik orang lain.",
-          "Demi keamanan, akun dikunci sementara selama 15 menit setelah 5 kali salah memasukkan password.",
-          "INYATIGA berhak menangguhkan atau menutup akun yang terindikasi disalahgunakan.",
-          "Kamu dapat meminta penghapusan akun kapan saja melalui WhatsApp kami.",
+          "You must provide true, accurate, and current information on the sign-up form, and verify your email through the link we send you.",
+          "You are fully responsible for keeping your email and password confidential, and for all activity that happens through your account.",
+          "You may not misuse or share your password, falsify your identity or affiliation, impersonate another person or entity, or register an email address that belongs to someone else.",
+          "For security, an account is temporarily locked for 15 minutes after 5 incorrect password attempts.",
+          "INYATIGA may suspend or close any account that appears to be misused.",
+          "You may request deletion of your account at any time via our WhatsApp.",
         ],
       },
     ],
   },
   {
     id: "komunikasi",
-    judul: "Komunikasi Elektronik",
+    judul: "Electronic Communications",
     isi: [
-      "Dengan berbelanja atau membuat akun, kamu setuju INYATIGA dapat mengirimkan pesan melalui email dan/atau WhatsApp yang berkaitan dengan pesananmu, seperti konfirmasi pesanan, instruksi pembayaran, status pengiriman, verifikasi email, dan reset password.",
-      "Informasi promo, produk baru, dan penawaran khusus hanya kami kirimkan jika kamu menyetujuinya (kotak persetujuan promo saat mendaftar atau di halaman akun). Kamu dapat berhenti menerima promo kapan saja dengan menghapus centang \"Kirimi saya info promo\" di halaman akun, atau dengan menghubungi kami lewat WhatsApp.",
+      "By shopping or creating an account, you agree that INYATIGA may send you messages by email and/or WhatsApp related to your order, such as order confirmations, payment instructions, shipping updates, email verification, and password resets.",
+      "We only send promotions, new product news, and special offers if you have agreed to receive them (the promotions checkbox at sign-up or on your account page). You can stop receiving promotions at any time by unticking \"Send me INYATIGA promos\" on your account page, or by contacting us on WhatsApp.",
     ],
   },
   {
     id: "deskripsi-produk",
-    judul: "Deskripsi Produk",
+    judul: "Product Descriptions",
     isi: [
-      "Kami selalu berusaha menampilkan informasi, ukuran, dan warna produk di website seakurat mungkin. Namun, kami tidak dapat menjamin tampilan warna di layar perangkatmu sama persis dengan warna produk sebenarnya, karena hal ini bergantung pada kualitas dan pengaturan layar.",
-      "Ketersediaan stok ditampilkan di website dan dapat berubah sewaktu-waktu. Ukuran yang stoknya habis tidak dapat dipilih. Jika setelah pesanan dibuat ternyata stok tidak tersedia, kami akan menghubungimu untuk menawarkan penggantian atau pembatalan dengan pengembalian dana penuh.",
+      "We always try to show product information, sizes, and colours on the website as accurately as possible. However, we cannot guarantee that the colours you see on your screen exactly match the actual product, as this depends on the quality and settings of your display.",
+      "Stock availability is shown on the website and may change at any time. Sizes that are sold out cannot be selected. If an item turns out to be unavailable after you place an order, we will contact you to offer a replacement or a cancellation with a full refund.",
     ],
   },
   {
     id: "pemesanan-pembayaran",
-    judul: "Pemesanan dan Pembayaran",
+    judul: "Orders and Payment",
     isi: [
       {
         list: [
-          "Seluruh harga ditampilkan dalam Rupiah (Rp). Setiap pesanan mendapat nomor pesanan dengan format #INY-YYYYMMDD-XXX.",
-          `Pembayaran saat ini dapat dilakukan melalui QRIS atau transfer ke rekening ${BANK.bank} ${BANK.no} a.n. ${BANK.nama}. Metode pembayaran lain, termasuk melalui payment gateway pihak ketiga, dapat ditambahkan dan akan ditampilkan saat checkout.`,
-          "Total pembayaran memuat kode unik 2 digit (Rp1 sampai Rp99) di digit terakhir untuk memudahkan verifikasi. Kode unik WAJIB disertakan: bayar tepat sesuai nominal yang tertera, tanpa dibulatkan. Kode unik merupakan bagian dari total pembayaran.",
-          `Setelah membayar, kirim bukti pembayaran beserta nomor pesanan melalui WhatsApp ${WA_TAMPIL}. Pesanan diproses setelah pembayaran terverifikasi.`,
-          "Pesanan yang belum dibayar dalam 24 jam sejak dibuat dapat dibatalkan secara otomatis, dan stok produk dikembalikan.",
-          "Pembatalan oleh pembeli hanya dapat dilakukan sebelum pesanan dikirim, dengan menghubungi kami lewat WhatsApp. Pesanan yang sudah dibayar lalu dibatalkan sebelum dikirim akan mendapat pengembalian dana penuh ke rekening yang kamu tentukan.",
+          "All prices are shown in Indonesian Rupiah (Rp/IDR). Each order gets an order number in the format #INY-YYYYMMDD-XXX.",
+          `Payment can currently be made via QRIS or by transfer to ${BANK.bank} account ${BANK.no} in the name of ${BANK.nama}. Other payment methods, including third-party payment gateways, may be added and will be shown at checkout.`,
+          "The payment total includes a 2-digit unique code (Rp1 to Rp99) in the last digits to help us verify payments. The unique code is REQUIRED: pay the exact amount shown, without rounding. The unique code is part of the payment total.",
+          `After paying, send your proof of payment and order number via WhatsApp ${WA_TAMPIL}. Orders are processed once the payment has been verified.`,
+          "Orders that are not paid within 24 hours of being placed may be cancelled automatically, and the stock is released.",
+          "You may cancel an order only before it has been shipped, by contacting us on WhatsApp. Orders that have been paid and are cancelled before shipping receive a full refund to the account you specify.",
         ],
       },
     ],
   },
   {
     id: "voucher",
-    judul: "Voucher dan Promo",
+    judul: "Vouchers and Promotions",
     isi: [
       {
         list: [
-          "Satu pesanan hanya dapat menggunakan satu kode voucher.",
-          "Setiap voucher memiliki syarat masing-masing, seperti minimal belanja, masa berlaku, kuota, dan batas pemakaian per nomor WhatsApp. Voucher hanya berlaku bila seluruh syaratnya terpenuhi saat pesanan dikonfirmasi.",
-          "Potongan voucher dihitung dari subtotal harga produk (tidak termasuk ongkos kirim) dan tidak dapat diuangkan.",
-          "Jika pesanan dibatalkan, kuota pemakaian voucher dikembalikan.",
-          "INYATIGA berhak membatalkan pesanan atau potongan yang diperoleh dengan cara curang atau menyalahgunakan voucher.",
+          "Only one voucher code can be used per order.",
+          "Each voucher has its own conditions, such as a minimum spend, a validity period, a usage quota, and a usage limit per WhatsApp number. A voucher only applies if all of its conditions are met when the order is confirmed.",
+          "Voucher discounts are calculated from the product subtotal (excluding shipping) and cannot be exchanged for cash.",
+          "If an order is cancelled, the voucher usage is restored.",
+          "INYATIGA may cancel orders or discounts obtained through fraud or voucher abuse.",
         ],
       },
     ],
   },
   {
     id: "pengiriman",
-    judul: "Pengiriman dan Ongkos Kirim",
+    judul: "Shipping and Delivery Fees",
     isi: [
       {
         list: [
-          "Pengiriman tersedia ke seluruh Indonesia melalui JNE Reguler dan J&T Express. Kurir Instan hanya tersedia untuk alamat di Kota Samarinda.",
-          "Pembeli juga dapat memilih Ambil di Toko tanpa ongkos kirim. Alamat dan waktu pengambilan dikonfirmasi admin lewat WhatsApp setelah pembayaran terverifikasi.",
-          "Ongkos kirim di website dihitung dari alamat tujuan dan perkiraan berat paket. Jika tarif resmi kurir berbeda, admin akan mengonfirmasi lewat WhatsApp sebelum pesanan dikirim.",
-          `Gratis ongkir berlaku ke seluruh provinsi di Indonesia untuk belanja produk di atas ${rp(FREE_ONGKIR_MIN)}, dihitung setelah potongan voucher.`,
-          `Untuk Kurir Instan dengan tarif di atas ${rp(INSTANT_SUBSIDY_THRESHOLD)}, INYATIGA memberikan subsidi ongkir sebesar ${rp(INSTANT_SUBSIDY)}.`,
-          "Estimasi waktu pengiriman mengikuti layanan kurir dan bukan jaminan dari INYATIGA. Nomor resi dikirimkan melalui WhatsApp setelah pesanan dikirim.",
-          "Pastikan alamat, kecamatan, kota, provinsi, kode pos, dan nomor WhatsApp yang kamu isi sudah benar. INYATIGA tidak bertanggung jawab atas keterlambatan atau kegagalan pengiriman akibat data alamat yang keliru.",
+          "We currently ship to addresses within Indonesia via JNE Regular and J&T Express. The Instant Courier is only available for addresses within Samarinda City.",
+          "You can also choose Store Pickup with no shipping fee. The pickup address and time are confirmed by our admin via WhatsApp after the payment has been verified.",
+          "Shipping fees on the website are calculated from the destination address and the estimated package weight. If the courier's official rate differs, our admin will confirm with you via WhatsApp before the order is shipped.",
+          `Free shipping applies to all provinces in Indonesia for product orders over ${rp(FREE_ONGKIR_MIN)}, calculated after any voucher discount.`,
+          `For the Instant Courier, when the rate is above ${rp(INSTANT_SUBSIDY_THRESHOLD)}, INYATIGA covers ${rp(INSTANT_SUBSIDY)} of the fee.`,
+          "Estimated delivery times follow the courier's service and are not guaranteed by INYATIGA. The tracking number is sent via WhatsApp once the order has shipped.",
+          "Please make sure the address, district, city, province, postal code, and WhatsApp number you enter are correct. INYATIGA is not responsible for delays or failed deliveries caused by incorrect address details.",
         ],
       },
     ],
   },
   {
     id: "risiko-kehilangan",
-    judul: "Risiko Kehilangan",
+    judul: "Risk of Loss",
     isi: [
-      "Seluruh produk yang dibeli dari INYATIGA dikirim berdasarkan perjanjian pengiriman. Artinya, risiko kehilangan dan kepemilikan atas produk berpindah kepadamu saat produk kami serahkan kepada kurir. Jika paket hilang atau rusak dalam pengiriman, kami akan membantu proses klaim kepada pihak kurir.",
+      "All items purchased from INYATIGA are shipped under a shipment contract. This means that the risk of loss and title to the items pass to you when we hand the items to the courier. If a package is lost or damaged in transit, we will help you with the claim process with the courier.",
     ],
   },
   {
     id: "pengembalian",
-    judul: "Ketentuan Pengembalian (Retur) dan Penukaran",
+    judul: "Returns and Exchanges",
     isi: [
       {
         list: [
-          "Pengajuan retur atau penukaran ukuran dilakukan paling lambat 7 hari sejak produk diterima.",
-          "Produk harus dalam kondisi asli: belum dipakai, belum dicuci, dan tidak rusak.",
-          "Seluruh label/tag produk harus masih terpasang.",
-          "Produk yang dibeli dalam program sale (obral) tidak dapat dikembalikan.",
-          "Penukaran ukuran bergantung pada ketersediaan stok.",
-          "Ajukan retur melalui WhatsApp dengan menyertakan nomor pesanan serta foto atau video produk.",
+          "Return or size exchange requests must be made within 7 days of receiving the item.",
+          "Items must be in their original condition: unworn, unwashed, and undamaged.",
+          "All product labels/tags must still be attached.",
+          "Items bought during a sale (clearance) cannot be returned.",
+          "Size exchanges are subject to stock availability.",
+          "Submit a return request via WhatsApp with your order number and photos or a video of the item.",
         ],
       },
-      "Catatan: ongkos kirim dan biaya penanganan tidak dapat dikembalikan, kecuali jika produk yang kamu terima cacat produksi atau tidak sesuai pesanan karena kesalahan kami. Dalam hal ini, ongkos kirim penukaran ditanggung INYATIGA.",
+      "Note: shipping and handling costs are non-refundable, unless the item you received has a manufacturing defect or does not match your order due to our mistake. In that case, INYATIGA covers the shipping cost for the exchange.",
     ],
   },
   {
     id: "privasi",
-    judul: "Kebijakan Privasi",
+    judul: "Privacy Policy",
     isi: [
-      "INYATIGA memahami bahwa privasi sangat penting bagi pelanggan kami. Informasi yang kamu berikan tidak akan disalahgunakan atau dijual kepada pihak mana pun.",
+      "INYATIGA understands that privacy matters to our customers. The information you provide will not be misused or sold to anyone.",
       {
         list: [
-          "Data yang kami kumpulkan: nama, nomor WhatsApp, email, alamat pengiriman (termasuk kecamatan, kota, provinsi, dan kode pos), rincian pesanan, dan informasi pembayaran yang kamu kirimkan kepada kami.",
-          "Data tersebut hanya kami gunakan untuk memproses dan mengirim pesanan, layanan akun, layanan pelanggan, dan, hanya jika kamu menyetujuinya, mengirimkan informasi promo.",
-          "Data hanya dibagikan sebatas yang diperlukan kepada perusahaan ekspedisi untuk pengiriman, penyedia layanan pembayaran, dan penyedia layanan teknologi yang kami gunakan untuk menjalankan website dan menyimpan data pesanan.",
-          "Website ini mencatat statistik kunjungan secara anonim dan agregat melalui Vercel Web Analytics, seperti halaman yang dibuka, sumber kunjungan, jenis perangkat, browser, dan negara. Statistik ini kami gunakan untuk memperbaiki website dan layanan, tanpa cookie dan tanpa data yang mengidentifikasi kamu secara pribadi.",
-          "Password akun disimpan dalam bentuk terenkripsi (hash) sehingga tidak dapat dibaca oleh kami. Browsermu menyimpan penanda sesi login agar kamu tetap masuk; penanda ini dihapus saat kamu keluar.",
-          "Data disimpan selama diperlukan untuk keperluan pesanan, layanan pelanggan, dan pencatatan usaha. Sesuai Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi, kamu dapat meminta akses, perbaikan, atau penghapusan data pribadimu, serta menarik persetujuan promo, dengan menghubungi kami.",
-          "Kami menerapkan langkah pengamanan yang wajar untuk melindungi data, namun tidak ada sistem elektronik yang sepenuhnya bebas risiko.",
+          "Data we collect: name, WhatsApp number, email, shipping address (including district, city, province, and postal code), order details, and the payment information you send us.",
+          "We use this data only to process and ship orders, provide account services and customer support, and, only if you have agreed, to send you promotions.",
+          "Data is shared only as needed with courier companies for delivery, payment service providers, and the technology providers we use to run the website and store order data.",
+          "This website records anonymous, aggregated visit statistics through Vercel Web Analytics, such as pages viewed, traffic sources, device type, browser, and country. We use these statistics to improve the website and our service, without cookies and without data that identifies you personally.",
+          "Account passwords are stored in hashed form, so we cannot read them. Your browser stores a login session token so you stay signed in; it is removed when you sign out.",
+          "Data is kept as long as needed for orders, customer support, and business records. In line with Indonesian Law No. 27 of 2022 on Personal Data Protection, you may request access to, correction of, or deletion of your personal data, and withdraw your consent to promotions, by contacting us.",
+          "We apply reasonable security measures to protect your data, but no electronic system is entirely free of risk.",
         ],
       },
     ],
   },
   {
     id: "ganti-rugi",
-    judul: "Ganti Rugi",
+    judul: "Indemnification",
     isi: [
-      "Kamu setuju untuk membebaskan, membela, dan melindungi INYATIGA dari segala klaim, tuntutan, kerugian, atau biaya dari pihak ketiga (termasuk biaya hukum yang wajar) yang timbul dari atau berkaitan dengan penggunaanmu atas website ini yang melanggar Syarat & Ketentuan ini.",
+      "You agree to indemnify, defend, and hold INYATIGA harmless from any third-party claims, demands, losses, or costs (including reasonable legal fees) arising from or related to your use of this website in breach of these Terms & Conditions.",
     ],
   },
   {
     id: "penyangkalan",
-    judul: "Penyangkalan",
+    judul: "Disclaimer",
     isi: [
-      "INYATIGA tidak bertanggung jawab atas ketepatan, kebenaran, ketepatan waktu, atau isi materi yang disediakan di website ini. Kamu tidak boleh menganggap materi di website ini selalu diperbarui atau selalu memuat informasi terkini. INYATIGA tidak bertanggung jawab menyediakan konten atau materi yang telah kedaluwarsa atau telah dihapus dari website.",
+      "INYATIGA is not responsible for the accuracy, correctness, timeliness, or content of the material provided on this website. You should not assume that the material on this website is always up to date or contains the latest information. INYATIGA is not responsible for providing content or material that has expired or been removed from the website.",
     ],
   },
   {
     id: "hukum",
-    judul: "Hukum yang Berlaku",
+    judul: "Governing Law",
     isi: [
-      "Syarat & Ketentuan ini diatur oleh dan ditafsirkan berdasarkan hukum yang berlaku di Republik Indonesia. Setiap perselisihan akan diselesaikan terlebih dahulu secara musyawarah.",
+      "These Terms & Conditions are governed by and interpreted in accordance with the laws of the Republic of Indonesia. Any dispute will first be settled amicably through deliberation.",
     ],
   },
   {
     id: "pertanyaan",
-    judul: "Pertanyaan dan Masukan",
+    judul: "Questions and Feedback",
     isi: [
-      "Kami terbuka atas pertanyaan, komentar, dan masukan mengenai privasi, informasi yang kami kumpulkan tentang kamu, maupun hal lainnya. Silakan hubungi kami:",
+      "We welcome questions, comments, and feedback about privacy, the information we collect about you, or anything else. Please contact us:",
       {
         list: [
-          `WhatsApp: ${WA_TAMPIL} (setiap hari 08.00–22.00 WITA; di luar jam tersebut balasan bisa lebih lambat)`,
+          `WhatsApp: ${WA_TAMPIL} (daily 08:00–22:00 WITA, GMT+8; replies may be slower outside these hours)`,
           "Instagram: @inyatiga",
         ],
       },
@@ -215,19 +215,19 @@ const BAGIAN = [
 
 export default function SyaratKetentuan() {
   useEffect(() => {
-    document.title = "Syarat & Ketentuan | INYATIGA";
+    document.title = "Terms & Conditions | INYATIGA";
   }, []);
 
   return (
     <div className="min-h-screen bg-white text-black font-sans">
       <header className="border-b border-neutral-200">
         <div className="max-w-3xl mx-auto px-4 h-16 flex items-center justify-between">
-          <a href="/" className="flex items-center gap-3" aria-label="INYATIGA, ke beranda">
+          <a href="/" className="flex items-center gap-3" aria-label="INYATIGA, go to home">
             <img src="/logo-bekantan.png" alt="" className="h-10 w-auto" />
             <img src="/logo-wordmark.png" alt="INYATIGA" className="h-3 w-auto" />
           </a>
           <a href="/" className="text-[11px] tracking-[0.18em] uppercase hover:text-[#d63a25]">
-            ← Kembali ke toko
+            ← Back to shop
           </a>
         </div>
       </header>
@@ -235,15 +235,15 @@ export default function SyaratKetentuan() {
       <main className="max-w-3xl mx-auto px-4 py-10">
         <div className="font-mono text-[11px] tracking-widest text-neutral-500">INYATIGA</div>
         <h1 className="text-2xl md:text-3xl font-bold uppercase tracking-wide mt-1">
-          Syarat &amp; Ketentuan
+          Terms &amp; Conditions
         </h1>
-        <p className="text-sm text-neutral-500 mt-2">Berlaku sejak {BERLAKU_SEJAK}</p>
+        <p className="text-sm text-neutral-500 mt-2">Effective {EFFECTIVE_DATE}</p>
 
         <nav
-          aria-label="Daftar isi"
+          aria-label="Table of contents"
           className="mt-8 border border-neutral-200 bg-neutral-50 p-4 text-sm"
         >
-          <div className="text-xs font-bold tracking-widest mb-2">DAFTAR ISI</div>
+          <div className="text-xs font-bold tracking-widest mb-2">CONTENTS</div>
           <ol className="list-decimal pl-5 space-y-1 md:columns-2 md:gap-8">
             {BAGIAN.map((b) => (
               <li key={b.id}>
@@ -279,18 +279,18 @@ export default function SyaratKetentuan() {
         </ol>
 
         <section className="mt-12 pt-6 border-t border-neutral-300 text-sm text-neutral-700">
-          <h2 className="font-bold">Pemberitahuan Hukum</h2>
+          <h2 className="font-bold">Legal Notice</h2>
           <p className="mt-1">
-            INYATIGA adalah merek milik {PEMILIK}, {DOMISILI}.
+            INYATIGA is a brand owned by {OWNER}, {DOMICILE}.
           </p>
-          <p>Hak Cipta © 2026 INYATIGA. Seluruh hak dilindungi.</p>
+          <p>Copyright © 2026 INYATIGA. All rights reserved.</p>
           <a
-            href={waHref("Halo INYATIGA 👋\nSaya mau bertanya tentang Syarat & Ketentuan:\n\n[tulis pertanyaanmu]")}
+            href={waHref("Hi INYATIGA 👋\nI have a question about the Terms & Conditions:\n\n[write your question]")}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-block mt-5 bg-[#25D366] text-black font-bold px-4 py-2 text-sm"
           >
-            Tanya lewat WhatsApp
+            Ask on WhatsApp
           </a>
         </section>
       </main>
