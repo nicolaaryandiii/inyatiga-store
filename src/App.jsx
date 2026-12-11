@@ -292,7 +292,11 @@ const PRODUCTS = [
       "/produk/rnt-hat-side.png",
       "/produk/rnt-hat-back.png",
       "/produk/rnt-hat-inside.png",
+      "/produk/rnt-hat-onfit-1.jpg",
+      "/produk/rnt-hat-onfit-2.jpg",
+      "/produk/rnt-hat-onfit-3.jpg",
     ],
+    hover: "/produk/rnt-hat-onfit-1.jpg", // foto on-fit saat kursor di atas kartu katalog
   },
   {
     id: 2,
@@ -1440,7 +1444,16 @@ function App() {
     >
       <div className="relative">
         <Img p={p} />
-        <span className="absolute top-3 left-3 font-mono text-[10px] md:text-[11px] tracking-widest text-neutral-400 uppercase">
+        {p.hover && (
+          <img
+            src={p.hover}
+            alt=""
+            aria-hidden="true"
+            loading="lazy"
+            className="absolute inset-0 w-full h-full object-cover opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+          />
+        )}
+        <span className={`absolute top-3 left-3 font-mono text-[10px] md:text-[11px] tracking-widest text-neutral-400 uppercase transition-opacity ${p.hover ? "group-hover:opacity-0" : ""}`}>
           {p.cat}
         </span>
         {allOut(p) && (
