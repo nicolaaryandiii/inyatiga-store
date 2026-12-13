@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect, useRef } from "react";
+import { buildDynamicQris, qrSvg } from "./qris.js";
 
 const rp = (n) => "Rp" + n.toLocaleString("id-ID");
 const WA = "628115512003";
@@ -719,8 +720,79 @@ function Galeri({ p }) {
 }
 
 // QRIS asli INYATIGA SHOP (statis: pembeli mengetik nominal sendiri)
+// Gambar statis dipakai sebagai cadangan; QR utama dibuat dinamis (nominal sudah terisi).
 const QRIS_IMG = "/qris-inyatiga.png";
 const QRIS_NAMA = "INYATIGA SHOP";
+
+// QRIS dinamis: nominal order sudah tertanam di QR, pembeli tidak perlu mengetik.
+function QrisDinamis({ amount }) {
+  const qr = useMemo(() => {
+    try {
+      const payload = buildDynamicQris(amount);
+      return payload ? qrSvg(payload) : null;
+    } catch {
+      return null;
+    }
+  }, [amount]);
+
+  if (!qr) {
+    return (
+      <img
+        src={QRIS_IMG}
+        alt={`QRIS ${QRIS_NAMA}`}
+        className="mx-auto w-full max-w-[320px] h-auto bg-white"
+      />
+    );
+  }
+
+  // Simpan QR sebagai PNG supaya bisa dibayar dari HP yang sama (scan dari galeri).
+  const simpan = () => {
+    try {
+      const scale = 10;
+      const c = document.createElement("canvas");
+      c.width = c.height = qr.size * scale;
+      const g = c.getContext("2d");
+      g.fillStyle = "#fff";
+      g.fillRect(0, 0, c.width, c.height);
+      g.fillStyle = "#000";
+      const re = /M(\d+) (\d+)h1v1h-1z/g;
+      let m;
+      while ((m = re.exec(qr.path))) g.fillRect(+m[1] * scale, +m[2] * scale, scale, scale);
+      c.toBlob((b) => {
+        if (!b) return;
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(b);
+        a.download = `QRIS-INYATIGA-Rp${amount}.png`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      }, "image/png");
+    } catch {
+      /* abaikan */
+    }
+  };
+
+  return (
+    <div>
+      <svg
+        viewBox={`0 0 ${qr.size} ${qr.size}`}
+        role="img"
+        aria-label={`QRIS ${QRIS_NAMA}, amount ${rp(amount)}`}
+        className="mx-auto w-full max-w-[320px] h-auto bg-white"
+        shapeRendering="crispEdges"
+      >
+        <rect width={qr.size} height={qr.size} fill="#fff" />
+        <path d={qr.path} fill="#000" />
+      </svg>
+      <button
+        type="button"
+        onClick={simpan}
+        className="inline-block mt-2 text-xs underline underline-offset-4 hover:text-[#d63a25]"
+      >
+        Save this QR as an image (to pay from the same phone)
+      </button>
+    </div>
+  );
+}
 
 function KodeUnikNote({ kode }) {
   if (!kode) return null;
@@ -2659,20 +2731,15 @@ function App() {
 
                 {pay === "qris" && (
                   <div className="mt-4 bg-white border border-neutral-300 p-5 text-center">
-                    <img
-                      src={QRIS_IMG}
-                      alt={`QRIS ${QRIS_NAMA}`}
-                      className="mx-auto w-full max-w-[320px] h-auto bg-white"
-                    />
-                    <a
-                      href={QRIS_IMG}
-                      download="QRIS-INYATIGA.png"
-                      className="inline-block mt-2 text-xs underline underline-offset-4 hover:text-[#d63a25]"
-                    >
-                      Save the QRIS image (to pay from the same phone)
-                    </a>
+                    {siapBayar ? (
+                      <QrisDinamis amount={total} />
+                    ) : (
+                      <div className="mx-auto w-full max-w-[320px] aspect-square flex items-center justify-center border border-dashed border-neutral-300 text-xs text-neutral-500 px-6">
+                        Your QR code appears here once your total is ready.
+                      </div>
+                    )}
                     <div className="mt-3 text-sm font-bold">
-                      Scan the QRIS for {QRIS_NAMA}
+                      Scan to pay {QRIS_NAMA}
                     </div>
                     <div className="text-2xl font-black mt-1">
                       {siapBayar ? rp(total) : "—"}
@@ -2688,10 +2755,10 @@ function App() {
                         Open an e-wallet or mobile banking app that supports QRIS.
                       </li>
                       <li>
-                        Scan the QR code above (or upload the saved QRIS image) and check that the merchant name is <b>{QRIS_NAMA}</b>.
+                        Scan the QR code above (or upload the saved image) and check that the merchant name is <b>{QRIS_NAMA}</b>.
                       </li>
                       <li>
-                        Enter the <b>exact</b> total shown above, including the unique code in the last 2 digits.
+                        The amount is filled in automatically. Check that it matches the total above (<b>{rp(total)}</b>). If your app asks you to type the amount, enter it exactly.
                       </li>
                       <li>
                         Save your proof of payment, then send it on WhatsApp after confirming your order.
