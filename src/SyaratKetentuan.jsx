@@ -223,8 +223,8 @@ export default function SyaratKetentuan() {
       <header className="border-b border-neutral-200">
         <div className="max-w-3xl mx-auto px-4 h-16 flex items-center justify-between">
           <a href="/" className="flex items-center gap-3" aria-label="INYATIGA, go to home">
-            <img src="/logo-bekantan.png" alt="" className="h-10 w-auto" />
-            <img src="/logo-wordmark.png" alt="INYATIGA" className="h-3 w-auto" />
+            <img src="/logo-bekantan.svg" alt="" className="h-10 w-auto" />
+            <img src="/logo-wordmark.svg" alt="INYATIGA" className="h-[22px] w-auto" />
           </a>
           <a href="/" className="text-[11px] tracking-[0.18em] uppercase hover:text-[#d63a25]">
             ← Back to shop

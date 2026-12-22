@@ -630,7 +630,7 @@ function Img({ p, big, src }) {
       className={`relative w-full ${ratio} flex items-center justify-center bg-neutral-50 overflow-hidden`}
     >
       <img
-        src="/logo-bekantan.png"
+        src="/logo-bekantan.svg"
         alt=""
         aria-hidden="true"
         className="w-1/2 opacity-[0.08] grayscale"
@@ -1560,11 +1560,11 @@ function App() {
             className="flex items-center gap-3 shrink-0"
             aria-label="INYATIGA, go to home"
           >
-            <img src="/logo-bekantan.png" alt="" className="h-10 md:h-14 w-auto" />
+            <img src="/logo-bekantan.svg" alt="" className="h-10 md:h-14 w-auto" />
             <img
-              src="/logo-wordmark.png"
+              src="/logo-wordmark.svg"
               alt="INYATIGA"
-              className="h-3 md:h-[15px] w-auto"
+              className="h-[22px] md:h-7 w-auto"
             />
           </a>
           <nav className="hidden md:flex items-center gap-8 text-[12px] tracking-[0.18em] uppercase">
@@ -1801,8 +1801,8 @@ function App() {
         <div className="bg-[#fce746] text-black">
           <div className="max-w-7xl mx-auto px-4 md:px-8 py-6 flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs">
             <div className="flex items-center gap-3">
-              <img src="/logo-bekantan.png" alt="" className="h-10 w-auto" />
-              <img src="/logo-wordmark.png" alt="INYATIGA" className="h-3 w-auto" />
+              <img src="/logo-bekantan.svg" alt="" className="h-10 w-auto" />
+              <img src="/logo-wordmark.svg" alt="INYATIGA" className="h-[22px] w-auto" />
             </div>
             <div className="flex flex-wrap gap-x-4 gap-y-1">
               <a href="/syarat-ketentuan" className="underline underline-offset-4">
