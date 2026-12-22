@@ -173,6 +173,7 @@ const BAGIAN = [
           "Account passwords are stored in hashed form, so we cannot read them. Your browser stores a login session token so you stay signed in; it is removed when you sign out.",
           "Data is kept as long as needed for orders, customer support, and business records. In line with Indonesian Law No. 27 of 2022 on Personal Data Protection, you may request access to, correction of, or deletion of your personal data, and withdraw your consent to promotions, by contacting us.",
           "We apply reasonable security measures to protect your data, but no electronic system is entirely free of risk.",
+          "If a data breach affects your personal data, we will notify you and the relevant authority in writing within 3 × 24 hours, as required by Law No. 27 of 2022, and tell you what happened and what we are doing about it.",
         ],
       },
     ],
