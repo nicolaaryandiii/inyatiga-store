@@ -1,19 +1,16 @@
 import {
-  BANK,
   PACKING_GRAM,
   PICKUP_OPTION,
-  PRODUCTS,
-  WEIGHT_GRAM,
   getShippingOptions,
   hitungBiaya,
 } from "../../src/katalog.js";
 import { cariSesi } from "./akun.js";
-import { emailOrder, kirimEmail } from "./email.js";
+import { emailOrder, emailOrderBaru, kirimEmail } from "./email.js";
+import { bacaProduk, bacaToko } from "./katalog.js";
 import { acakAngka, digit, emailBersih, logGalat, normWa, pakaiBatas, sha, teks, tglWita, waSah } from "./util.js";
 import { cekVoucher } from "./voucher.js";
 
 const MAKS_BELUM_BAYAR_PER_WA = 3;
-const METODE = ["QRIS", `Transfer ${BANK.bank}`];
 
 export async function petaStok(db) {
   const { results } = await db.prepare("SELECT produk_id, ukuran, masuk, terjual FROM v_stok WHERE masuk IS NOT NULL").all();
@@ -21,11 +18,11 @@ export async function petaStok(db) {
 }
 
 // [{p, size, qty}] menurut katalog, atau null bila ada item yang tidak dikenal / tidak dijual.
-function bacaItem(arr) {
+function bacaItem(arr, produk) {
   if (!Array.isArray(arr) || !arr.length || arr.length > 30) return null;
   const peta = new Map();
   for (const i of arr) {
-    const p = PRODUCTS.find((x) => x.id === i?.id && !x.hidden);
+    const p = produk.find((x) => x.id === i?.id);
     if (!p || !p.sizes.includes(i.size) || !Number.isInteger(i.qty) || i.qty < 1 || i.qty > 99) return null;
     const k = `${p.id}|${i.size}`;
     const ada = peta.get(k);
@@ -36,7 +33,7 @@ function bacaItem(arr) {
 }
 
 // Harga, ongkir, diskon, dan total SELALU dihitung di sini; angka dari browser hanya dibandingkan.
-export async function buatPesanan(d, { env, ctx, ip }) {
+export async function buatPesanan(d, { env, ctx, ip, asal }) {
   const db = env.DB;
   const gagal = (error, data) => ({ ok: false, error, ...data });
 
@@ -49,8 +46,9 @@ export async function buatPesanan(d, { env, ctx, ip }) {
   const nama = teks(d.nama, 100);
   if (nama.length < 2) return gagal("nama");
   if (!waSah(d.wa)) return gagal("wa_tidak_valid");
-  if (!METODE.includes(d.metode)) return gagal("data");
-  const items = bacaItem(d.itemsData);
+  const [produk, toko] = await Promise.all([bacaProduk(db, asal), bacaToko(db)]);
+  if (!["QRIS", `Transfer ${toko.bank.bank}`].includes(d.metode)) return gagal("harga");
+  const items = bacaItem(d.itemsData, produk);
   if (!items) return gagal("produk");
 
   const ambil = d.kurir === PICKUP_OPTION.label;
@@ -64,7 +62,7 @@ export async function buatPesanan(d, { env, ctx, ip }) {
   if (!ambil && (alamat.alamat.length < 5 || !alamat.kecamatan || !alamat.kota || !alamat.provinsi || alamat.kode_pos.length !== 5))
     return gagal("alamat");
 
-  const berat = items.reduce((s, i) => s + (WEIGHT_GRAM[i.p.id] ?? 250) * i.qty, 0) + PACKING_GRAM;
+  const berat = items.reduce((s, i) => s + i.p.weight * i.qty, 0) + PACKING_GRAM;
   const kurir = ambil
     ? PICKUP_OPTION
     : getShippingOptions({
@@ -72,7 +70,7 @@ export async function buatPesanan(d, { env, ctx, ip }) {
         kota: alamat.kota,
         kec: alamat.kecamatan,
         billableKg: Math.max(1, Math.ceil(berat / 1000)),
-      }).find((o) => o.label === d.kurir && o.available);
+      }, toko).find((o) => o.label === d.kurir && o.available);
   if (!kurir) return gagal("kurir");
 
   const subtotal = items.reduce((s, i) => s + i.p.price * i.qty, 0);
@@ -86,7 +84,7 @@ export async function buatPesanan(d, { env, ctx, ip }) {
   }
   const kodeUnik = Number.isInteger(d.kodeUnik) && d.kodeUnik >= 1 && d.kodeUnik <= 99 ? d.kodeUnik : 0;
   if (!kodeUnik) return gagal("data");
-  const b = hitungBiaya({ subtotal, diskon, courier: kurir, kodeUnik });
+  const b = hitungBiaya({ subtotal, diskon, courier: kurir, kodeUnik, gratisMin: toko.gratisMin });
   if (b.total !== d.total) return gagal("harga", { total: b.total });
 
   const wa = digit(d.wa);
@@ -134,11 +132,13 @@ export async function buatPesanan(d, { env, ctx, ip }) {
         db.prepare(`INSERT INTO pesanan (${nm.join(",")}) VALUES (${nm.map(() => "?").join(",")})`).bind(...Object.values(kol)),
         ...items.map((i) =>
           db
-            .prepare("INSERT INTO pesanan_item (pesanan_id, produk_id, ukuran, qty) SELECT id, ?, ?, ? FROM pesanan WHERE kunci = ?")
-            .bind(i.p.id, i.size, i.qty, kunci)
+            .prepare(`INSERT INTO pesanan_item (pesanan_id, produk_id, ukuran, qty, harga, modal)
+               SELECT id, ?1, ?2, ?3, ?4, (SELECT modal FROM produk WHERE id = ?1) FROM pesanan WHERE kunci = ?5`)
+            .bind(i.p.id, i.size, i.qty, i.p.price, kunci)
         ),
       ]);
-      ctx.waitUntil(kirimKonfirmasi(env, { no, ...o }, akun).catch((e) => logGalat("konfirmasi order", e)));
+      ctx.waitUntil(kirimKonfirmasi(env, { no, ...o }, akun, toko.bank).catch((e) => logGalat("konfirmasi order", e)));
+      ctx.waitUntil(kabariToko(env, { no, ...o }, asal).catch((e) => logGalat("kabar order baru", e)));
       return { ok: true, no, total: o.total };
     } catch (e) {
       const m = String(e?.message);
@@ -154,12 +154,31 @@ export async function buatPesanan(d, { env, ctx, ip }) {
   throw new Error("nomor order habis");
 }
 
-async function kirimKonfirmasi(env, o, akun) {
+async function kabariToko(env, o, asal) {
+  const to = await env.DB.prepare("SELECT nilai FROM pengaturan WHERE kunci = 'email_notif'").first("nilai");
+  // batas harian supaya order iseng tidak menghabiskan jatah email
+  if (!to || !(await pakaiBatas(env.DB, "notif", 60, 86400))) return;
+  await kirimEmail(env, { to, subject: `Order baru ${o.no}: ${o.nama}, Rp${o.total.toLocaleString("id-ID")}`, text: emailOrderBaru(o, asal), kunci: "notif-" + o.kunci });
+}
+
+async function kirimKonfirmasi(env, o, akun, bank) {
   if (!o.email) return;
   // Email yang belum terbukti milik pembeli: maksimal 2 per alamat per hari
   if (!akun?.verified) {
     const k = (await sha(o.email)).slice(0, 20);
     if (!(await pakaiBatas(env.DB, "mail:" + k, 2, 86400))) return;
   }
-  await kirimEmail(env, { to: o.email, subject: `INYATIGA order ${o.no} received`, text: emailOrder(o), kunci: "order-" + o.kunci });
+  await kirimEmail(env, { to: o.email, subject: `INYATIGA order ${o.no} received`, text: emailOrder(o, bank), kunci: "order-" + o.kunci });
+}
+
+// Riwayat pesanan pemilik akun. Pesanan tamu ikut tampil hanya bila email akun sudah terverifikasi.
+export async function pesananSaya(db, a) {
+  const { results } = await db
+    .prepare(
+      `SELECT no, waktu, status, pesanan, total, kurir, resi FROM pesanan
+       WHERE akun_id = ?1 ${a.verified ? "OR email = ?2" : "AND ?2 IS NOT NULL"} ORDER BY waktu DESC LIMIT 50`
+    )
+    .bind(a.id, a.email)
+    .all();
+  return { ok: true, pesanan: results };
 }

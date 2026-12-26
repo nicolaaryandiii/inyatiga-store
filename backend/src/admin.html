@@ -50,6 +50,23 @@ td input{width:90px}
 #kabar.salah{background:#a11}
 #kabar:empty{display:none}
 #cetak{display:none}
+dialog{border:1px solid #111;padding:18px;width:min(440px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+textarea{min-height:110px;resize:vertical}
+.kartu{display:flex;gap:12px;border:1px solid #bbb;padding:12px;margin-bottom:10px;align-items:center}
+.kartu>img,.kartu>.kosong{width:64px;height:80px;object-fit:contain;flex:none;background:#f3f3f3}
+.kartu>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.fotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin:8px 0 14px}
+.fotos figure{margin:0;border:1px solid #bbb;padding:6px}
+.fotos img{width:100%;aspect-ratio:4/5;object-fit:contain;display:block;background:#f3f3f3}
+.fotos figcaption{font-size:12px;color:#555;min-height:18px;margin:4px 0}
+.fotos .alat{display:flex;gap:4px;flex-wrap:wrap}
+.fotos button{padding:5px 8px;font-size:13px;font-weight:600}
+.ukuran{display:grid;grid-template-columns:64px 1fr auto;gap:8px;align-items:center;border-top:1px solid #ddd;margin-top:8px;padding-top:8px}
+.ukuran>span:last-child{display:flex;gap:6px}
+.ukuran button{padding:7px 9px;font-size:14px;white-space:nowrap}
+.tarif td input{width:92px;padding:7px}
+.tarif input[type=text]{min-width:130px}
 @media print{
   @page{margin:8mm}
   body>*:not(#cetak){display:none!important}
@@ -75,6 +92,7 @@ const rp = n => "Rp" + Number(n || 0).toLocaleString("id-ID");
 const fmt = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Makassar", day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 const tgl = ms => ms ? fmt.format(ms) : "-";
 const hariIni = ms => ms ? new Date(ms + 8 * 3600e3).toISOString().slice(0, 10) : "";
+const TOKO = "__TOKO__";
 let katalog = [];
 
 // Pembuat elemen: isi selalu lewat textContent, jadi data pelanggan tidak pernah dibaca sebagai HTML.
@@ -142,34 +160,38 @@ function layarMasuk(kode) {
   (aktif && !kode ? k.i : p.i).focus();
 }
 
-const TAB = { ringkas: "Ringkasan", pesanan: "Pesanan", stok: "Stok", voucher: "Voucher", pelanggan: "Pelanggan", atur: "Pengaturan" };
+const TAB = { ringkas: "Ringkasan", pesanan: "Pesanan", produk: "Produk", stok: "Stok", laporan: "Laporan", voucher: "Voucher", pelanggan: "Pelanggan", atur: "Pengaturan" };
 async function buka(nama) {
   const main = h("main", null, h("p.redup", null, "Memuat…"));
   app.replaceChildren(h("header", null,
     h("div.atas", null, h("h1", null, "INYATIGA"), tombol("Keluar", async () => { await api("keluar"); layarMasuk(); })),
     h("nav", null, Object.entries(TAB).map(([k, v]) => h("button", { type: "button", "aria-current": k === nama ? "page" : null, onclick: () => buka(k) }, v)))), main);
+  app.querySelector("[aria-current]").scrollIntoView({ block: "nearest", inline: "center" });
   if (!katalog.length || nama === "ringkas") {
     const r = await api("ringkas"); if (!r) return;
     katalog = r.katalog;
     if (nama === "ringkas") return isiRingkas(main, r);
   }
-  await ({ pesanan: isiPesanan, stok: isiStok, voucher: isiVoucher, pelanggan: isiPelanggan, atur: isiAtur })[nama](main);
+  await ({ pesanan: isiPesanan, produk: isiProduk, stok: isiStok, laporan: isiLaporan, voucher: isiVoucher, pelanggan: isiPelanggan, atur: isiAtur })[nama](main);
 }
-const namaProduk = id => (katalog.find(p => p.id === id) || {}).name || "Produk " + id;
 const tabel = (kepala, baris) => h("div.gulir", null, h("table", null,
   h("thead", null, h("tr", null, kepala.map(k => h(k[1] ? "th.n" : "th", null, k[0])))),
   h("tbody", null, baris.map(b => h("tr", null, b.map((s, i) => h(kepala[i][1] ? "td.n" : "td", null, s)))))));
 
+const kotak = (a, b, c) => h("div", null, h("span.redup", null, a), h("b", null, b), c && h("span.redup", null, c));
+function dialog(judul, isi, tombolnya) {
+  const d = h("dialog", { "aria-label": judul, onclose: () => d.remove() }, h("h2", null, judul), isi, h("div.baris", null, tombolnya(() => d.close()), tombol("Batal", async () => d.close())));
+  document.body.append(d); d.showModal(); return d;
+}
+
 function isiRingkas(main, r) {
-  const t = r.total, kotak = (a, b, c) => h("div", null, h("span.redup", null, a), h("b", null, b), c && h("span.redup", null, c));
+  const t = r.total;
   main.replaceChildren(h("h2", null, "Ringkasan"),
-    h("div.angka", null, kotak("Omzet (sudah dibayar)", rp(t.omzet), t.dibayar + " pesanan"), kotak("Menunggu pembayaran", String(t.menunggu), rp(t.menunggu_rp)),
-      kotak("Perlu dikemas/dikirim", String(t.perlu_kirim)), kotak("Semua pesanan", String(t.pesanan), "tanpa yang batal")),
-    h("h3", null, "Rincian pesanan yang sudah dibayar"),
-    tabel([["Komponen"], ["Jumlah", 1]], [["Harga produk", rp(t.produk)], ["Diskon voucher", "-" + rp(t.diskon)], ["Ongkir dibayar pembeli", rp(t.ongkir)], ["Kode unik", rp(t.kode_unik)], ["Subsidi ongkir (ditanggung toko)", rp(t.subsidi)]]),
-    ...(r.menipis.length ? [h("h3", null, "Stok menipis"), tabel([["Produk"], ["Ukuran"], ["Sisa", 1]], r.menipis.map(m => [namaProduk(m.produk_id), m.ukuran, String(m.sisa)]))] : []),
-    h("h3", null, "Per hari"),
-    r.hari.length ? tabel([["Tanggal"], ["Pesanan", 1], ["Barang", 1], ["Omzet", 1]], r.hari.map(x => [x.tgl, String(x.pesanan), String(x.item), rp(x.omzet)])) : h("p", null, "Belum ada pesanan."));
+    h("div.angka", null, kotak("Menunggu pembayaran", String(t.menunggu), rp(t.menunggu_rp)), kotak("Perlu dikemas/dikirim", String(t.perlu_kirim)),
+      kotak("Omzet 30 hari", rp(t.omzet_30), t.dibayar_30 + " pesanan dibayar"), kotak("Omzet semua", rp(t.omzet), t.dibayar + " pesanan dibayar")),
+    h("div.baris", { style: "margin-top:16px" }, tombol("Lihat pesanan", () => buka("pesanan"), true), tombol("Lihat laporan", () => buka("laporan"))),
+    h("h3", null, "Stok menipis (sisa 3 atau kurang)"),
+    r.menipis.length ? tabel([["Produk"], ["Ukuran"], ["Sisa", 1]], r.menipis.map(m => [m.nama, m.ukuran, String(m.sisa)])) : h("p", null, "Semua produk yang tampil masih cukup."));
 }
 
 const lencana = s => h("span.st.st-" + STATUS.indexOf(s), null, s);
@@ -212,8 +234,10 @@ function kartu(o) {
     h("pre", null, h("b", null, o.nama), " · ", h("a", { href: waLink(o.wa, "Halo " + o.nama + ", ini INYATIGA tentang pesanan " + o.no + "."), target: "_blank", rel: "noopener noreferrer" }, o.wa), o.email && " · " + o.email, "\n", alamatLengkap(o)),
     h("pre.redup", null, rinci),
     h("div.baris", null, st.el, resi.el, cat.el, tombol("Simpan", async () => {
-      if (await api("pesanan_ubah", { id: o.id, status: st.i.value, resi: resi.i.value, catatan: cat.i.value })) {
-        o.status = st.i.value; o.resi = resi.i.value; o.catatan = cat.i.value; tempatSt.replaceChildren(lencana(o.status)); kabar("Tersimpan.");
+      const r = await api("pesanan_ubah", { id: o.id, status: st.i.value, resi: resi.i.value, catatan: cat.i.value });
+      if (r) {
+        o.status = st.i.value; o.resi = resi.i.value; o.catatan = cat.i.value; tempatSt.replaceChildren(lencana(o.status));
+        r.email === "gagal" ? kabar("Tersimpan, tetapi email ke pembeli gagal. Tekan Simpan lagi untuk mengulang.", true) : kabar(r.email ? "Tersimpan. Pembeli dikabari lewat email." : "Tersimpan.");
       }
     }, true), tombol("Cetak label", () => cetak([o]))));
 }
@@ -239,12 +263,12 @@ async function unduhPesanan() {
 }
 function formPesanan(main) {
   const nama = isian("Nama", {}), wa = isian("WhatsApp", { inputMode: "tel", placeholder: "08…" }), alamat = isian("Alamat (kosongkan bila ambil di toko)", {});
-  const kurir = isian("Kurir", { value: "Store Pickup" }), metode = pilihan("Pembayaran", ["QRIS", "Transfer BCA", "Tunai"]), status = pilihan("Status", STATUS, "Lunas");
+  const kurir = isian("Kurir", { value: "Store Pickup" }), metode = pilihan("Pembayaran", ["QRIS", "Transfer bank", "Tunai"]), status = pilihan("Status", STATUS, "Lunas");
   const sub = isian("Harga barang", { inputMode: "numeric" }), ong = isian("Ongkir", { inputMode: "numeric", value: "0" }), cat = isian("Catatan", {});
   const wadah = h("div"), baris = [];
   const hitung = () => { sub.i.value = baris.reduce((s, b) => { const [id] = b.p.i.value.split("|"); return s + (katalog.find(x => x.id === Number(id))?.price || 0) * angka(b.q.i.value); }, 0); };
   const tambah = () => {
-    const p = pilihan("Barang", katalog.flatMap(x => x.sizes.map(s => [x.id + "|" + s, x.name + " (" + s + ")"]))), q = isian("Jumlah", { type: "number", min: 1, value: 1 });
+    const p = pilihan("Barang", [...katalog].sort((a, b) => b.tampil - a.tampil).flatMap(x => x.sizes.map(s => [x.id + "|" + s, x.name + " (" + s + ")"]))), q = isian("Jumlah", { type: "number", min: 1, value: 1 });
     p.i.onchange = q.i.oninput = hitung; baris.push({ p, q }); wadah.append(h("div.baris", null, p.el, q.el)); hitung();
   };
   tambah();
@@ -257,17 +281,135 @@ function formPesanan(main) {
     }, true), tombol("Batal", () => buka("pesanan"))));
 }
 
+async function isiProduk(main) {
+  const r = await api("produk"); if (!r) return;
+  katalog = r.baris;
+  main.replaceChildren(h("h2", null, "Produk"), h("p", null, tombol("Tambah produk", async () => formProduk(main, null), true)),
+    ...r.baris.map(p => h("div.kartu", null, p.images[0] ? h("img", { src: gambar(p.images[0]), alt: "" }) : h("div.kosong"),
+      h("div", null, h("b", null, p.name), h("div", null, rp(p.price)), h("div.redup", null, (p.tampil ? "Tampil di website" : "Disembunyikan") + " · " + p.cat + " · " + p.sizes.join(", "))),
+      tombol("Ubah", async () => formProduk(main, p)))));
+}
+const gambar = u => u.startsWith("/") ? TOKO + u : u;
+// Kecilkan foto di browser sebelum dikirim. Hasil: {data (base64), url (pratinjau)}
+async function kecilkan(file) {
+  const bmp = await createImageBitmap(file).catch(() => null);
+  if (!bmp) throw new Error("Foto " + file.name + " tidak bisa dibaca. Pakai JPG, PNG, atau WebP.");
+  for (const sisi of [1400, 1000, 700]) {
+    const k = Math.min(1, sisi / Math.max(bmp.width, bmp.height));
+    const c = h("canvas", { width: Math.max(1, Math.round(bmp.width * k)), height: Math.max(1, Math.round(bmp.height * k)) }), x = c.getContext("2d");
+    x.imageSmoothingQuality = "high"; x.drawImage(bmp, 0, 0, c.width, c.height);
+    let b = await new Promise(o => c.toBlob(o, "image/webp", .85));
+    if (!b || b.type !== "image/webp") { // Safari belum bisa menulis WebP: pakai JPEG berlatar putih
+      x.globalCompositeOperation = "destination-over"; x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
+      b = await new Promise(o => c.toBlob(o, "image/jpeg", .85));
+    }
+    if (!b || b.size > 900000) continue;
+    const data = await new Promise((o, x) => { const f = new FileReader(); f.onload = () => o(f.result.split(",")[1]); f.onerror = x; f.readAsDataURL(b); });
+    return { data, url: URL.createObjectURL(b) };
+  }
+  throw new Error("Foto " + file.name + " terlalu besar.");
+}
+function formProduk(main, p) {
+  const a = p || { name: "", cat: "Apparel", price: "", modal: null, weight: "", sizes: [], desc: "", tampil: false, urutan: (Math.max(0, ...katalog.map(x => x.urutan)) + 10), foto: [] };
+  let id = p && p.id;
+  const nama = isian("Nama produk", { value: a.name, maxLength: 120 }), kat = isian("Kategori", { value: a.cat, maxLength: 40, list: "kategori" });
+  const harga = isian("Harga jual (Rp)", { inputMode: "numeric", value: a.price }), modal = isian("Harga modal per barang (Rp, opsional)", { inputMode: "numeric", value: a.modal ?? "" });
+  const berat = isian("Berat (gram, untuk ongkir)", { inputMode: "numeric", value: a.weight }), urut = isian("Urutan tampil (kecil = duluan)", { inputMode: "numeric", value: a.urutan });
+  const ukuran = isian("Ukuran, pisahkan dengan koma", { value: a.sizes.join(", "), placeholder: "S, M, L, XL" });
+  const des = h("textarea", { value: a.desc, maxLength: 3000 }), tampil = h("input", { type: "checkbox", checked: a.tampil });
+  const daftarUkuran = () => [...new Set(ukuran.i.value.split(",").map(x => x.trim().replace(/\s+/g, " ")).filter(Boolean))];
+  // stok awal hanya untuk produk baru
+  const wadahStok = h("div.baris"), stok = {};
+  const isiStokAwal = () => { if (!p) wadahStok.replaceChildren(...daftarUkuran().map(u => (stok[u] ||= isian("Stok awal " + u, { inputMode: "numeric", value: "0" })).el)); };
+  ukuran.i.oninput = isiStokAwal; isiStokAwal();
+  let foto = a.foto.map(f => ({ ...f })), hover = a.foto.find(f => f.id === a.hover_foto) ? a.hover_foto : null;
+  if (hover) hover = foto.find(f => f.id === hover);
+  const wadah = h("div.fotos"), pilih = h("input", { type: "file", accept: "image/jpeg,image/png,image/webp", multiple: true });
+  const gambarUlang = () => wadah.replaceChildren(...foto.map((f, i) => h("figure", null, h("img", { src: gambar(f.url), alt: "Foto " + (i + 1) }),
+    h("figcaption", null, [i === 0 && "Foto utama", f === hover && "Saat kursor di atasnya"].filter(Boolean).join(" · ")),
+    h("div.alat", null, i > 0 && h("button", { type: "button", "aria-label": "Geser ke kiri", onclick: () => { foto.splice(i - 1, 0, foto.splice(i, 1)[0]); gambarUlang(); } }, "←"),
+      i < foto.length - 1 && h("button", { type: "button", "aria-label": "Geser ke kanan", onclick: () => { foto.splice(i + 1, 0, foto.splice(i, 1)[0]); gambarUlang(); } }, "→"),
+      i > 0 && h("button", { type: "button", onclick: () => { hover = hover === f ? null : f; gambarUlang(); } }, "Kursor"),
+      h("button", { type: "button", onclick: () => { foto = foto.filter(x => x !== f); if (hover === f) hover = null; gambarUlang(); } }, "Hapus")))));
+  pilih.onchange = async () => {
+    const berkas = [...pilih.files]; pilih.value = "";
+    for (const b of berkas) {
+      if (foto.length >= 8) { kabar("Maksimal 8 foto per produk.", true); break; }
+      try { foto.push(await kecilkan(b)); gambarUlang(); } catch (e) { kabar(e.message, true); }
+    }
+  };
+  gambarUlang();
+  const simpan = async () => {
+    const u = daftarUkuran();
+    const r = await api("produk_simpan", { id, nama: nama.i.value, kategori: kat.i.value, harga: angka(harga.i.value), modal: modal.i.value.trim() === "" ? null : angka(modal.i.value), berat: angka(berat.i.value), urutan: angka(urut.i.value),
+      ukuran: u, deskripsi: des.value, tampil: tampil.checked, stok_awal: Object.fromEntries(u.map(x => [x, stok[x] ? angka(stok[x].i.value) : 0])) });
+    if (!r) return;
+    id = r.id; // bila foto gagal, tekan Simpan lagi memperbarui produk yang sama
+    for (const f of foto) if (!f.id) {
+      kabar("Mengunggah foto…");
+      const x = await api("foto_tambah", { produk_id: id, data: f.data }); if (!x) return;
+      f.id = x.id;
+    }
+    if (!(await api("foto_atur", { produk_id: id, ids: foto.map(f => f.id), hover: hover ? hover.id : null }))) return;
+    katalog = []; kabar("Produk tersimpan."); buka("produk");
+  };
+  main.replaceChildren(h("h2", null, p ? "Ubah produk" : "Tambah produk"), nama.el, h("div.baris", null, harga.el, modal.el, berat.el), h("div.baris", null, kat.el, ukuran.el, urut.el), wadahStok,
+    h("datalist", { id: "kategori" }, [...new Set(["Headwear", "Apparel", "Accessories", ...katalog.map(x => x.cat)])].map(k => h("option", { value: k }))),
+    h("label", null, "Deskripsi (bahasa Inggris, seperti bagian website lainnya)", des), h("label", null, "Foto (maksimal 8, dikecilkan otomatis)", pilih), wadah,
+    h("label.cek", null, tampil, "Tampilkan di website"),
+    h("p.redup", null, p ? "Jumlah stok diubah di tab Stok. Pesanan lama tetap memakai harga lama." : "Biarkan tidak dicentang kalau belum siap dijual."),
+    h("div.baris", null, tombol("Simpan produk", simpan, true), tombol("Kembali", () => buka("produk")),
+      p && tombol("Hapus produk", async () => { if (confirm("Hapus " + p.name + " beserta foto dan stoknya?") && await api("produk_hapus", { id: p.id })) { katalog = []; kabar("Produk dihapus."); buka("produk"); } })));
+  scrollTo(0, 0);
+}
+
 async function isiStok(main) {
   const r = await api("stok"); if (!r) return;
-  main.replaceChildren(h("h2", null, "Stok"),
-    h("p.redup", null, "Isi total barang yang pernah masuk. Sisa dihitung otomatis dari pesanan yang tidak batal. Kosong berarti dijual tanpa batas; 0 berarti habis."),
-    tabel([["Produk"], ["Ukuran"], ["Stok masuk"], ["Terjual", 1], ["Sisa", 1], [""]], r.baris.map(b => {
-      const i = h("input", { inputMode: "numeric", value: b.masuk ?? "", "aria-label": "Stok masuk " + b.nama + " " + b.ukuran });
-      const sisa = h("b"), segar = () => (sisa.textContent = b.masuk === null ? "∞" : String(Math.max(0, b.masuk - b.terjual))); segar();
-      return [h("span", null, b.nama, b.hidden && h("span.redup", null, " (disembunyikan)")), b.ukuran, i, String(b.terjual), sisa, tombol("Simpan", async () => {
-        const v = i.value.trim() === "" ? null : angka(i.value);
-        if (await api("stok_ubah", { produk_id: b.produk_id, ukuran: b.ukuran, masuk: v })) { b.masuk = v; segar(); kabar("Stok tersimpan."); } })];
-    })));
+  const gerak = (b, jenis) => {
+    const j = pilihan("Perubahan", [["Barang masuk", "Barang masuk (+)"], ["Rusak/hilang", "Rusak, hilang, atau dipakai sendiri (−)"], ["Hitung ulang", "Hitung ulang: tetapkan sisa sekarang"], ["Tanpa batas", "Jual tanpa batas stok"]], jenis);
+    const n = isian("Jumlah", { inputMode: "numeric" }), c = isian("Catatan (opsional)", { maxLength: 200 });
+    const segar = () => { n.el.hidden = j.i.value === "Tanpa batas"; n.el.firstChild.textContent = j.i.value === "Hitung ulang" ? "Sisa barang sebenarnya" : "Jumlah"; };
+    j.i.onchange = segar; segar();
+    dialog(b.nama + " (" + b.ukuran + ")", h("div", null, h("p.redup", null, "Sisa sekarang: " + sisa(b)), j.el, n.el, c.el), tutup => tombol("Simpan", async () => {
+      if (await api("stok_gerak", { produk_id: b.produk_id, ukuran: b.ukuran, jenis: j.i.value, jumlah: angka(n.i.value), catatan: c.i.value })) { tutup(); kabar("Stok tersimpan."); isiStok(main); }
+    }, true));
+    n.i.focus();
+  };
+  const sisa = b => b.masuk === null ? "tanpa batas" : String(Math.max(0, b.masuk - b.terjual));
+  const daftar = [...r.baris].sort((a, b) => b.tampil - a.tampil);
+  const w = await api("stok_riwayat"); if (!w) return;
+  main.replaceChildren(h("h2", null, "Stok"), h("p.redup", null, "Sisa berkurang otomatis saat ada pesanan dan kembali saat pesanan dibatalkan."),
+    ...[...new Set(daftar.map(b => b.produk_id))].map(id => {
+      const us = daftar.filter(b => b.produk_id === id);
+      return h("section.pes", { "aria-label": us[0].nama }, h("b", null, us[0].nama), !us[0].tampil && h("span.redup", null, " (disembunyikan)"),
+        us.map(b => h("div.ukuran", null, h("span", null, b.ukuran), h("span", null, "Sisa ", h("b", null, sisa(b)), h("span.redup", null, " · terjual " + b.terjual)),
+          h("span", null, tombol("+ Masuk", async () => gerak(b, "Barang masuk")), tombol("Lainnya", async () => gerak(b, "Rusak/hilang"))))));
+    }),
+    h("h3", null, "Riwayat stok"), w.baris.length ? tabel([["Waktu"], ["Produk"], ["Perubahan"], ["Jumlah", 1], ["Sisa", 1], ["Catatan"]], w.baris.map(x => [tgl(x.waktu), x.nama + " (" + x.ukuran + ")", x.jenis,
+      x.jumlah === null ? "-" : (x.jenis === "Barang masuk" ? "+" : x.jenis === "Rusak/hilang" ? "−" : "") + x.jumlah, x.sisa === null ? "∞" : String(x.sisa), x.catatan])) : h("p", null, "Belum ada perubahan stok."));
+}
+
+async function isiLaporan(main) {
+  const kini = hariIni(Date.now()), bln = kini.slice(0, 7), lalu = hariIni(Date.parse(bln + "-01T00:00:00Z") - 86400e3 - 8 * 3600e3);
+  const PER = { bulan: ["Bulan ini", bln + "-01", kini], lalu: ["Bulan lalu", lalu.slice(0, 7) + "-01", lalu], hari30: ["30 hari terakhir", hariIni(Date.now() - 29 * 86400e3), kini], tahun: ["Tahun ini", kini.slice(0, 4) + "-01-01", kini], semua: ["Semua", "", ""], pilih: ["Pilih tanggal"] };
+  const per = pilihan("Periode", Object.entries(PER).map(([k, v]) => [k, v[0]]), "bulan"), dari = isian("Dari", { type: "date" }), sampai = isian("Sampai", { type: "date" }), isi = h("div");
+  const muat = async () => {
+    const r = await api("laporan", { dari: dari.i.value, sampai: sampai.i.value }); if (!r) return;
+    const t = r.total, nama = (dari.i.value || "awal") + "-sd-" + (sampai.i.value || kini);
+    isi.replaceChildren(
+      h("div.angka", null, kotak("Omzet", rp(t.omzet), t.pesanan + " pesanan dibayar"), kotak("Perkiraan laba", rp(t.laba), "omzet − ongkir kurir − modal"), kotak("Barang terjual", String(t.barang)), kotak("Rata-rata per pesanan", rp(t.pesanan ? Math.round(t.omzet / t.pesanan) : 0))),
+      t.tanpa_modal > 0 && h("p.cat", null, t.tanpa_modal + " barang terjual belum punya harga modal, jadi laba di atas masih terlalu tinggi. Isi harga modal di tab Produk."),
+      h("h3", null, "Produk terlaris"), r.produk.length ? tabel([["Produk"], ["Ukuran"], ["Terjual", 1], ["Penjualan", 1]], r.produk.map(x => [x.nama, x.ukuran, String(x.qty), rp(x.penjualan)])) : h("p", null, "Belum ada penjualan di periode ini."),
+      h("h3", null, "Rincian"), tabel([["Komponen"], ["Jumlah", 1]], [["Harga produk", rp(t.produk)], ["Diskon voucher", "−" + rp(t.diskon)], ["Ongkir dibayar pembeli", rp(t.ongkir)], ["Kode unik", rp(t.kode_unik)], ["Omzet", h("b", null, rp(t.omzet))], ["Tarif kurir yang kamu bayar", "−" + rp(t.tarif)], ["Harga modal", "−" + rp(t.modal)], ["Perkiraan laba", h("b", null, rp(t.laba))]]),
+      h("h3", null, "Per hari"), r.hari.length ? tabel([["Tanggal"], ["Pesanan", 1], ["Barang", 1], ["Omzet", 1]], r.hari.map(x => [x.tgl, String(x.pesanan), String(x.barang), rp(x.omzet)])) : h("p", null, "Tidak ada."),
+      h("div.baris", { style: "margin-top:16px" }, tombol("Unduh per produk (CSV)", async () => unduh("produk-terjual-" + nama + ".csv", ["produk", "ukuran", "terjual", "penjualan"], r.produk.map(x => [x.nama, x.ukuran, x.qty, x.penjualan]))),
+        tombol("Unduh per hari (CSV)", async () => unduh("omzet-harian-" + nama + ".csv", ["tanggal", "pesanan", "barang", "omzet"], r.hari.map(x => [x.tgl, x.pesanan, x.barang, x.omzet])))));
+    [...isi.childNodes].forEach(n => n.nodeType === 3 && n.remove());
+  };
+  const ganti = () => { const p = PER[per.i.value]; if (p.length > 1) { dari.i.value = p[1]; sampai.i.value = p[2]; muat(); } };
+  per.i.onchange = ganti; dari.i.onchange = sampai.i.onchange = () => { per.i.value = "pilih"; muat(); };
+  main.replaceChildren(h("h2", null, "Laporan"), h("p.redup", null, "Hanya menghitung pesanan yang sudah dibayar (Lunas sampai Selesai), menurut tanggal pesan WITA."), h("div.baris", null, per.el, dari.el, sampai.el), isi);
+  ganti();
 }
 
 async function isiVoucher(main) {
@@ -301,13 +443,34 @@ async function isiPelanggan(main) {
 
 async function isiAtur(main) {
   const r = await api("pengaturan"); if (!r) return;
-  const jamB = isian("Batalkan pesanan yang belum dibayar setelah (jam, 0 = jangan pernah)", { inputMode: "numeric", value: r.batal_otomatis_jam });
+  const t = r.toko, num = (label, v) => isian(label, { inputMode: "numeric", value: v });
+  const jamB = num("Batalkan pesanan yang belum dibayar setelah (jam, 0 = jangan pernah)", r.batal_otomatis_jam), notif = isian("Email untuk kabar order baru (kosong = mati)", { type: "email", value: r.email_notif, maxLength: 120 });
+  const bank = isian("Bank", { value: t.bank.bank, maxLength: 30 }), no = isian("Nomor rekening", { inputMode: "numeric", value: t.bank.no }), an = isian("Atas nama", { value: t.bank.nama, maxLength: 80 });
+  const gratis = num("Gratis ongkir untuk belanja di atas (Rp)", t.gratisMin);
+  const sel = (v, label) => h("input", { inputMode: "numeric", value: v, "aria-label": label }), cek = (v, label) => h("input", { type: "checkbox", checked: v, "aria-label": label, style: "width:auto" });
+  let kurir = t.reguler.map(c => ({ ...c })); const wadahK = h("div");
+  const baris = [];
+  const gambarK = () => { baris.length = 0; wadahK.replaceChildren(h("div.tarif", null, tabel([["Tarif per kg"], ...kurir.map(() => [""])], [
+    ["Nama kurir", ...kurir.map((c, i) => (baris[i] = { label: h("input", { type: "text", value: c.label, maxLength: 40, "aria-label": "Nama kurir " + (i + 1) }), aktif: cek(c.aktif, c.label + " aktif"), z: [] }).label)],
+    ["Aktif", ...kurir.map((c, i) => baris[i].aktif)],
+    ...r.zona.map((z, n) => [z, ...kurir.map((c, i) => (baris[i].z[n] = sel(c.perKg[n], c.label + " ke " + z)))])]))); };
+  const bacaK = () => baris.map(b => ({ label: b.label.value, aktif: b.aktif.checked, perKg: b.z.map(x => angka(x.value)) }));
+  gambarK();
+  const ins = t.instan, insA = cek(ins.aktif, "Kurir instan aktif"), insL = num("Kecamatan lain di Samarinda (Rp)", ins.lainnya), insB = num("Beri subsidi bila tarif di atas (Rp)", ins.batasSubsidi), insS = num("Besar subsidi (Rp)", ins.subsidi);
+  const kec = Object.entries(ins.kecamatan).map(([k, v]) => [k, sel(v, "Tarif " + k)]);
   const lama = isian("Password lama", { type: "password", autocomplete: "current-password" }), baru = isian("Password baru (minimal 10 karakter)", { type: "password", autocomplete: "new-password" });
-  main.replaceChildren(h("h2", null, "Pengaturan"), h("div", { style: "max-width:460px" }, jamB.el, tombol("Simpan", async () => { if (await api("pengaturan_simpan", { batal_otomatis_jam: angka(jamB.i.value) })) kabar("Tersimpan."); }, true),
-    h("h3", null, "Ganti password"), lama.el, baru.el, tombol("Ganti password", async () => {
+  const simpan = async () => { if (await api("pengaturan_simpan", { batal_otomatis_jam: angka(jamB.i.value), email_notif: notif.i.value.trim(), toko: { bank: { bank: bank.i.value, no: no.i.value, nama: an.i.value }, gratisMin: angka(gratis.i.value), reguler: bacaK(),
+    instan: { aktif: insA.checked, lainnya: angka(insL.i.value), batasSubsidi: angka(insB.i.value), subsidi: angka(insS.i.value), kecamatan: Object.fromEntries(kec.map(([k, i]) => [k, angka(i.value)])) } } })) { kabar("Pengaturan tersimpan dan langsung berlaku di website."); return true; } };
+  main.replaceChildren(h("h2", null, "Pengaturan"),
+    h("h3", null, "Pesanan"), jamB.el, h("div.baris", null, notif.el, tombol("Simpan & kirim tes", async () => { if (await simpan()) { const x = await api("tes_email"); if (x) kabar("Email tes dikirim ke " + x.to + "."); } })),
+    h("h3", null, "Rekening transfer"), h("div.baris", null, bank.el, no.el, an.el),
+    h("h3", null, "Ongkir"), gratis.el, wadahK, h("p", null, tombol("Tambah kurir", async () => { kurir = [...bacaK(), { label: "", aktif: true, perKg: Array(8).fill(0) }]; gambarK(); })), h("p.redup", null, "Kurir yang tidak dipakai cukup dimatikan."),
+    h("h3", null, "Kurir instan (Kota Samarinda)"), h("label.cek", null, insA, "Aktif"), h("div.baris", null, insB.el, insS.el, insL.el), tabel([["Kecamatan"], ["Tarif (Rp)"]], kec),
+    h("p", { style: "margin-top:16px" }, tombol("Simpan pengaturan", simpan, true)),
+    h("div", { style: "max-width:460px" }, h("h3", null, "Ganti password"), lama.el, baru.el, tombol("Ganti password", async () => {
       if (baru.i.value.length < 10) return kabar("Password minimal 10 karakter.", true);
       if (await api("ganti_password", { lama: await kunciPass(lama.i.value), baru: await kunciPass(baru.i.value) })) { lama.i.value = baru.i.value = ""; kabar("Password diganti."); }
-    }, true)), h("h3", null, "Perubahan terakhir"), r.riwayat.length ? tabel([["Waktu"], ["Bagian"], ["Objek"], ["Detail"]], r.riwayat.map(x => [tgl(x.waktu), x.aksi, x.objek, x.detail])) : h("p", null, "Belum ada."));
+    })), h("h3", null, "Perubahan terakhir"), r.riwayat.length ? tabel([["Waktu"], ["Bagian"], ["Objek"], ["Detail"]], r.riwayat.map(x => [tgl(x.waktu), x.aksi, x.objek, x.detail])) : h("p", null, "Belum ada."));
 }
 
 const awal = location.hash.match(/^#aktivasi=([\w-]+)$/);

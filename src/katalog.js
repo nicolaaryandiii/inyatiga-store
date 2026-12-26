@@ -1,12 +1,14 @@
 /* =====================================================================
    KATALOG, ONGKIR, DAN HITUNGAN BIAYA
-   File ini dipakai BERSAMA oleh website (src/App.jsx) dan server
-   (backend/src/pesanan.js). Ubah harga atau ongkir cukup di sini, lalu
-   deploy keduanya: website (Vercel) DAN server (Cloudflare Worker).
+   Dipakai BERSAMA oleh website (src/) dan server (backend/src/).
+
+   Produk, harga, ongkir, dan rekening yang BERLAKU ada di database dan
+   diubah lewat panel admin. Angka di file ini hanya nilai awal: dipakai
+   website saat data dari server belum/tidak termuat. Server selalu
+   menghitung ulang memakai data di database.
    ===================================================================== */
 
-// Rekening untuk transfer (tampil di checkout dan email)
-export const BANK = { bank: "BCA", no: "0273002003", nama: "Nicola Aryandi Putra" };
+const BANK = { bank: "BCA", no: "0273002003", nama: "Nicola Aryandi Putra" };
 
 /* =====================================================================
    ONGKIR
@@ -18,6 +20,10 @@ export const BANK = { bank: "BCA", no: "0273002003", nama: "Nicola Aryandi Putra
    Tarif resmi real-time butuh API key (RajaOngkir / Biteship), lihat
    fungsi getShippingOptions() sebagai titik penggantinya.
    ===================================================================== */
+export const ZONE_NAMA = [
+  "Samarinda", "Kaltim lainnya", "Kalimantan lainnya", "Sulawesi",
+  "Jawa", "Bali & Nusa Tenggara", "Sumatera", "Maluku & Papua",
+];
 const ZONE_ETA = [
   "1–2 days", "2–3 days", "3–5 days", "3–5 days",
   "3–6 days", "4–7 days", "4–7 days", "7–14 days",
@@ -58,11 +64,10 @@ const INSTANT_BY_KECAMATAN = {
   "LOA JANAN ILIR": 45000,
   PALARAN: 50000,
 };
-export const INSTANT_SUBSIDY_THRESHOLD = 35000; // subsidi berlaku bila tarif lebih dari ini
-export const INSTANT_SUBSIDY = 15000; // potongan untuk pembeli
+const INSTANT_SUBSIDY_THRESHOLD = 35000; // subsidi berlaku bila tarif lebih dari ini
+const INSTANT_SUBSIDY = 15000; // potongan untuk pembeli
 
-// Berat estimasi per produk (gram) + bungkus. Ubah sesuai timbangan asli.
-export const WEIGHT_GRAM = { 1: 150, 2: 220, 3: 300, 4: 250, 5: 300, 6: 80 };
+// Berat bungkus (gram), ditambahkan ke berat produk
 export const PACKING_GRAM = 100;
 
 // Ambil di Toko: tanpa ongkir, tidak butuh alamat pengiriman.
@@ -81,9 +86,26 @@ export const PICKUP_OPTION = {
   pickup: true,
 };
 
-export function getShippingOptions({ prov, kota, kec, billableKg }) {
+const INSTANT_LABEL = "Instant Courier";
+
+// Pengaturan toko awal; versi yang berlaku ada di database (panel admin > Pengaturan).
+export const TOKO_AWAL = {
+  bank: BANK,
+  gratisMin: 560000, // gratis ongkir bila belanja setelah diskon LEBIH dari ini
+  reguler: REGULAR_COURIERS.map((c) => ({ ...c, aktif: true })),
+  instan: {
+    aktif: true,
+    lainnya: INSTANT_DEFAULT,
+    kecamatan: INSTANT_BY_KECAMATAN,
+    batasSubsidi: INSTANT_SUBSIDY_THRESHOLD,
+    subsidi: INSTANT_SUBSIDY,
+  },
+};
+export const LABEL_TERPAKAI = [PICKUP_LABEL, INSTANT_LABEL];
+
+export function getShippingOptions({ prov, kota, kec, billableKg }, toko = TOKO_AWAL) {
   const zone = zoneOf(prov, kota);
-  const regular = REGULAR_COURIERS.map((c) => {
+  const regular = toko.reguler.filter((c) => c.aktif).map((c) => {
     const base = c.perKg[zone - 1] * billableKg;
     return {
       id: c.id,
@@ -97,12 +119,14 @@ export function getShippingOptions({ prov, kota, kec, billableKg }) {
     };
   });
 
+  const { instan } = toko;
+  if (!instan.aktif) return regular;
   const instantOk = INSTANT_CITIES.some((c) => (kota || "").toUpperCase().includes(c));
-  const instantBase = INSTANT_BY_KECAMATAN[(kec || "").toUpperCase().trim()] ?? INSTANT_DEFAULT;
-  const subsidy = instantBase > INSTANT_SUBSIDY_THRESHOLD ? INSTANT_SUBSIDY : 0;
+  const instantBase = instan.kecamatan[(kec || "").toUpperCase().trim()] ?? instan.lainnya;
+  const subsidy = instantBase > instan.batasSubsidi ? Math.min(instan.subsidi, instantBase) : 0;
   const instant = {
     id: "Instant",
-    label: "Instant Courier",
+    label: INSTANT_LABEL,
     est: "Today",
     base: instantBase,
     subsidy,
@@ -116,9 +140,19 @@ export function getShippingOptions({ prov, kota, kec, billableKg }) {
 
 /* ---------------- Produk ---------------- */
 // Tambahkan field `img: "/nama-file.jpg"` jika ingin menampilkan foto produk asli dari folder public/
+// Slug untuk URL halaman produk: /produk/<slug>
+export const slugify = (t) =>
+  t
+    .toLowerCase()
+    .replace(/&/g, " ")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 80);
+
 export const PRODUCTS = [
   {
     id: 1,
+    weight: 150, // gram
     name: 'Six-Panel Nylon Crinkle Cap "ROAD & TRAIL"',
     cat: "Headwear",
     price: 185000,
@@ -137,6 +171,7 @@ export const PRODUCTS = [
   },
   {
     id: 2,
+    weight: 220, // gram
     hidden: true, // disembunyikan dulu; hapus baris ini untuk menampilkan lagi
     name: 'Running Tee "LONG WAY HOME"',
     cat: "Apparel",
@@ -146,6 +181,7 @@ export const PRODUCTS = [
   },
   {
     id: 3,
+    weight: 300, // gram
     hidden: true, // disembunyikan dulu; hapus baris ini untuk menampilkan lagi
     name: "Trail Shorts 2-in-1",
     cat: "Apparel",
@@ -155,6 +191,7 @@ export const PRODUCTS = [
   },
   {
     id: 4,
+    weight: 250, // gram
     hidden: true, // disembunyikan dulu; hapus baris ini untuk menampilkan lagi
     name: "Utility Totebag",
     cat: "Accessories",
@@ -164,6 +201,7 @@ export const PRODUCTS = [
   },
   {
     id: 5,
+    weight: 300, // gram
     hidden: true, // disembunyikan dulu; hapus baris ini untuk menampilkan lagi
     name: "Raglan Long Sleeve Jersey",
     cat: "Apparel",
@@ -173,6 +211,7 @@ export const PRODUCTS = [
   },
   {
     id: 6,
+    weight: 80, // gram
     hidden: true, // disembunyikan dulu; hapus baris ini untuk menampilkan lagi
     name: "Ziplock Gear Pouch",
     cat: "Accessories",
@@ -180,15 +219,14 @@ export const PRODUCTS = [
     sizes: ["One Size"],
     desc: "Clear waterproof pouch for your phone, keys, and energy gels on the run.",
   },
-];
+].map((p) => ({ ...p, slug: slugify(p.name), images: p.images || [] }));
 
 /* ---------------- Biaya ---------------- */
-export const FREE_ONGKIR_MIN = 560000;
 
 // diskon = potongan voucher dari subtotal produk. Gratis ongkir dinilai dari belanja SETELAH diskon.
-export function hitungBiaya({ subtotal, diskon = 0, courier, kodeUnik }) {
+export function hitungBiaya({ subtotal, diskon = 0, courier, kodeUnik, gratisMin = TOKO_AWAL.gratisMin }) {
   const net = Math.max(0, subtotal - diskon);
-  const free = !!courier && net > FREE_ONGKIR_MIN;
+  const free = !!courier && net > gratisMin;
   const ongkir = courier ? (free ? 0 : courier.fee) : 0;
   const subsidy = courier ? (free ? courier.base : courier.subsidy) : 0;
   const kode = subtotal > 0 ? kodeUnik : 0;

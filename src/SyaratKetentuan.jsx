@@ -1,12 +1,6 @@
-import { useEffect } from "react";
-import {
-  WA_TAMPIL,
-  waHref,
-  BANK,
-  FREE_ONGKIR_MIN,
-  INSTANT_SUBSIDY,
-  INSTANT_SUBSIDY_THRESHOLD,
-} from "./App.jsx";
+import { useEffect, useState } from "react";
+import { WA_TAMPIL, waHref } from "./App.jsx";
+import { KATALOG_AWAL, katalogTersimpan, muatKatalog } from "./toko.js";
 
 /* =====================================================================
    INYATIGA TERMS & CONDITIONS (English)
@@ -21,7 +15,8 @@ const EFFECTIVE_DATE = "8 December 2026";
 const rp = (n) => "Rp" + n.toLocaleString("id-ID");
 
 // One section = { id, judul (title), isi: [paragraph (string) | { list: [string] }] }
-const BAGIAN = [
+const daftar = (a) => new Intl.ListFormat("en-GB", { type: "conjunction" }).format(a);
+const bagian = ({ bank, gratisMin, reguler, instan }) => [
   {
     id: "ketentuan-penggunaan",
     judul: "Conditions of Use",
@@ -94,7 +89,7 @@ const BAGIAN = [
       {
         list: [
           "All prices are shown in Indonesian Rupiah (Rp/IDR). Each order gets an order number in the format #INY-YYYYMMDD-XXX.",
-          `Payment can currently be made via QRIS or by transfer to ${BANK.bank} account ${BANK.no} in the name of ${BANK.nama}. Other payment methods, including third-party payment gateways, may be added and will be shown at checkout.`,
+          `Payment can currently be made via QRIS or by transfer to ${bank.bank} account ${bank.no} in the name of ${bank.nama}. Other payment methods, including third-party payment gateways, may be added and will be shown at checkout.`,
           "The payment total includes a 2-digit unique code (Rp1 to Rp99) in the last digits to help us verify payments. The unique code is REQUIRED: pay the exact amount shown, without rounding. The unique code is part of the payment total.",
           `After paying, send your proof of payment and order number via WhatsApp ${WA_TAMPIL}. Orders are processed once the payment has been verified.`,
           "Orders that are not paid within 24 hours of being placed may be cancelled automatically, and the stock is released.",
@@ -124,12 +119,12 @@ const BAGIAN = [
     isi: [
       {
         list: [
-          "We currently ship to addresses within Indonesia via JNE Regular and J&T Express. The Instant Courier is only available for addresses within Samarinda City.",
+          `We currently ship to addresses within Indonesia via ${daftar(reguler.filter((c) => c.aktif).map((c) => c.label)) || "couriers shown at checkout"}.${instan.aktif ? " The Instant Courier is only available for addresses within Samarinda City." : ""}`,
           "You can also choose Store Pickup with no shipping fee. The pickup address and time are confirmed by our admin via WhatsApp after the payment has been verified.",
           "Shipping fees on the website are calculated from the destination address and the estimated package weight. If the courier's official rate differs, our admin will confirm with you via WhatsApp before the order is shipped.",
-          `Free shipping applies to all provinces in Indonesia for product orders over ${rp(FREE_ONGKIR_MIN)}, calculated after any voucher discount.`,
-          `For the Instant Courier, when the rate is above ${rp(INSTANT_SUBSIDY_THRESHOLD)}, INYATIGA covers ${rp(INSTANT_SUBSIDY)} of the fee.`,
-          "Estimated delivery times follow the courier's service and are not guaranteed by INYATIGA. The tracking number is sent via WhatsApp once the order has shipped.",
+          `Free shipping applies to all provinces in Indonesia for product orders over ${rp(gratisMin)}, calculated after any voucher discount.`,
+          instan.aktif && instan.subsidi > 0 && `For the Instant Courier, when the rate is above ${rp(instan.batasSubsidi)}, INYATIGA covers ${rp(instan.subsidi)} of the fee.`,
+          "Estimated delivery times follow the courier's service and are not guaranteed by INYATIGA. The tracking number is sent by email and/or WhatsApp once the order has shipped.",
           "Please make sure the address, district, city, province, postal code, and WhatsApp number you enter are correct. INYATIGA is not responsible for delays or failed deliveries caused by incorrect address details.",
         ],
       },
@@ -215,6 +210,11 @@ const BAGIAN = [
 ];
 
 export default function SyaratKetentuan() {
+  const [toko, setToko] = useState(() => (katalogTersimpan() || KATALOG_AWAL).toko);
+  useEffect(() => {
+    muatKatalog().then((k) => k && setToko(k.toko));
+  }, []);
+  const BAGIAN = bagian(toko);
   useEffect(() => {
     document.title = "Terms & Conditions | INYATIGA";
   }, []);
@@ -268,7 +268,7 @@ export default function SyaratKetentuan() {
                     <p key={j}>{x}</p>
                   ) : (
                     <ul key={j} className="list-disc pl-5 space-y-1.5">
-                      {x.list.map((t, k) => (
+                      {x.list.filter(Boolean).map((t, k) => (
                         <li key={k}>{t}</li>
                       ))}
                     </ul>

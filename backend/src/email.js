@@ -1,4 +1,4 @@
-import { BANK, PICKUP_OPTION } from "../../src/katalog.js";
+import { PICKUP_OPTION } from "../../src/katalog.js";
 import { log, logGalat, rp } from "./util.js";
 
 const WA_TOKO = "0811-5512-003";
@@ -29,7 +29,7 @@ export async function kirimEmail(env, { to, subject, text, kunci }) {
   }
 }
 
-export function emailOrder(o) {
+export function emailOrder(o, BANK) {
   const ambil = o.kurir === PICKUP_OPTION.label;
   return [
     `Hi ${o.nama},`,
@@ -56,6 +56,41 @@ export function emailOrder(o) {
       ? "Payment: QRIS (scan the code on the order confirmation page)."
       : `Payment: bank transfer to ${BANK.bank} ${BANK.no} a.n. ${BANK.nama}.`,
     `After paying, send your proof of payment + order number to WhatsApp ${WA_TOKO} so we can process your order right away.`,
+    "",
+    "Cheers,",
+    "INYATIGA",
+  ].join("\n");
+}
+
+// Kabar ke pemilik toko, bahasa Indonesia
+export function emailOrderBaru(o, asal) {
+  return [
+    `Ada order baru ${o.no}`,
+    "",
+    o.pesanan,
+    "",
+    `Total: ${rp(o.total)} (${o.metode}, kode unik ${o.kode_unik})`,
+    `Pembeli: ${o.nama}, ${o.wa}`,
+    `Pengiriman: ${o.kurir}${o.kurir === PICKUP_OPTION.label ? "" : ` ke ${o.kecamatan}, ${o.kota}`}`,
+    ...(o.catatan ? ["", `Perhatian: ${o.catatan}`] : []),
+    "",
+    `Buka panel admin: ${asal}/admin`,
+  ].join("\n");
+}
+
+export function emailDikirim(o) {
+  return [
+    `Hi ${o.nama},`,
+    "",
+    `Good news! Your INYATIGA order ${o.no} is on its way.`,
+    "",
+    o.pesanan,
+    "",
+    `Courier: ${o.kurir}`,
+    ...(o.resi ? [`Tracking number: ${o.resi}`] : []),
+    `Ship to: ${o.alamat}, ${o.kecamatan}, ${o.kota}, ${o.provinsi} ${o.kode_pos}`,
+    "",
+    `Any questions? WhatsApp us at ${WA_TOKO}.`,
     "",
     "Cheers,",
     "INYATIGA",

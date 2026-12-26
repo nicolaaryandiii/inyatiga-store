@@ -1,4 +1,5 @@
 import { kirimEmail } from "./email.js";
+import { pesananSaya } from "./pesanan.js";
 import {
   HEX64, acakAngka, acakHex, batasPenuh, digit, emailBersih, pakaiBatas, samaHash, sha, teks, waSah,
 } from "./util.js";
@@ -201,6 +202,8 @@ export async function aksiAkun(d, k) {
   switch (d.action) {
     case "profil":
       return { ok: true, profil: profil(a) };
+    case "pesanan_saya":
+      return pesananSaya(db, a);
     case "keluar":
       await db.prepare("DELETE FROM sesi WHERE hash = ?").bind(await sha(d.sesi)).run();
       return { ok: true };

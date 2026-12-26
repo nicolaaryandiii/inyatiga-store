@@ -2,7 +2,7 @@
 
 Cloudflare Worker `inyatiga-api` + database D1 `inyatiga`. Menangani stok, pesanan, voucher, akun, email (Resend), dan panel admin di `/admin`.
 
-- Harga, ongkir, dan rekening ada di `../src/katalog.js`, dipakai bersama website. Setelah mengubahnya, deploy website **dan** server.
+- Produk, foto, harga, ongkir, dan rekening ada di database dan diubah lewat panel admin. `../src/katalog.js` berisi rumus ongkir (dipakai bersama website; setelah mengubahnya deploy website **dan** server) serta nilai awal bila server tidak terjangkau.
 - `npm test`: menjalankan Worker dengan D1 lokal dan Resend tiruan.
 - `npx wrangler deploy`: memasang versi baru (perlu login Cloudflare).
 - Perubahan skema: tambah file di `migrations/`, lalu `npx wrangler d1 migrations apply inyatiga --remote`.

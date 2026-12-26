@@ -1,5 +1,6 @@
 import { aksiAkun, verifikasi } from "./akun.js";
 import { halamanAdmin, rutAdmin } from "./admin.js";
+import { kirimFoto, responsKatalog } from "./katalog.js";
 import { buatPesanan, petaStok } from "./pesanan.js";
 import { bacaJson, json, kunciIp, log, logGalat } from "./util.js";
 import { cekVoucher } from "./voucher.js";
@@ -11,6 +12,7 @@ async function api(request, env, ctx, url) {
   const cors = asal && asalToko(env).includes(asal) ? { "Access-Control-Allow-Origin": asal, Vary: "Origin" } : { Vary: "Origin" };
   try {
     if (request.method === "GET") {
+      if (url.searchParams.get("action") === "katalog") return await responsKatalog(env.DB, url.origin, await petaStok(env.DB), cors);
       if (url.searchParams.get("action") === "stok") return json({ ok: true, stok: await petaStok(env.DB) }, 200, cors);
       return json({ ok: true, service: "INYATIGA API" }, 200, cors);
     }
@@ -56,8 +58,9 @@ export default {
         ? halaman(env, "Email verified", "Thank you! Your email is now verified.")
         : halaman(env, "Invalid link", "This verification link is wrong or has expired. Sign in to your account on the website and resend the verification link.");
     }
-    if (url.pathname === "/admin" && request.method === "GET") return halamanAdmin();
-    if (url.pathname.startsWith("/admin/api/") && request.method === "POST") return rutAdmin(request, env, url);
+    if (url.pathname.startsWith("/foto/") && request.method === "GET") return kirimFoto(env.DB, url.pathname.slice(6));
+    if (url.pathname === "/admin" && request.method === "GET") return halamanAdmin(asalToko(env)[0]);
+    if (url.pathname.startsWith("/admin/api/") && request.method === "POST") return rutAdmin(request, env, ctx, url);
     return new Response("Not found", { status: 404 });
   },
 

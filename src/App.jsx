@@ -1,17 +1,7 @@
 import { useState, useMemo, useEffect, useRef } from "react";
 import { buildDynamicQris, qrSvg } from "./qris.js";
-import {
-  BANK,
-  FREE_ONGKIR_MIN,
-  INSTANT_SUBSIDY,
-  INSTANT_SUBSIDY_THRESHOLD,
-  PACKING_GRAM,
-  PICKUP_OPTION,
-  PRODUCTS,
-  WEIGHT_GRAM,
-  getShippingOptions,
-  hitungBiaya,
-} from "./katalog.js";
+import { PACKING_GRAM, PICKUP_OPTION, getShippingOptions, hitungBiaya } from "./katalog.js";
+import { API_URL, KATALOG_AWAL, katalogTersimpan, muatKatalog } from "./toko.js";
 
 const rp = (n) => "Rp" + n.toLocaleString("id-ID");
 const WA = "628115512003";
@@ -184,28 +174,12 @@ const toTitle = (s = "") =>
 
 const EMPTY_LOC = { prov: null, kota: null, kec: null };
 
-// Slug untuk URL halaman produk: /produk/<slug>
-const slugify = (t) =>
-  t
-    .toLowerCase()
-    .replace(/&/g, " ")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-// FOTO PRODUK: taruh file di folder public/produk/, lalu isi `images`, contoh:
-//   images: ["/produk/cap-1.png", "/produk/cap-2.png", "/produk/cap-3.png"]
-// Foto pertama tampil di katalog; semua foto tampil sebagai slide di halaman produk.
-// Disarankan PNG/WebP tanpa latar (transparan), rasio 4:5 atau persegi.
-PRODUCTS.forEach((p) => {
-  p.slug = p.slug || slugify(p.name);
-  p.images = p.images || [];
-});
-
-// Produk yang tampil di toko (produk dengan `hidden: true` tidak dijual sementara)
-const VISIBLE = PRODUCTS.filter((p) => !p.hidden);
 // Menu kategori hanya untuk kategori yang punya produk tampil
-const CATS = ["All", ...["Headwear", "Apparel", "Accessories"].filter((c) =>
-  VISIBLE.some((p) => p.cat === c)
-)];
+const URUTAN_KATEGORI = ["Headwear", "Apparel", "Accessories"];
+const kategoriDari = (produk) => {
+  const ada = [...new Set(produk.map((p) => p.cat))];
+  return ["All", ...URUTAN_KATEGORI.filter((c) => ada.includes(c)), ...ada.filter((c) => !URUTAN_KATEGORI.includes(c))];
+};
 
 // Routing sederhana tanpa library: "/" = katalog, "/produk/<slug>" = halaman produk
 function parseRoute() {
@@ -222,7 +196,6 @@ const BTN_OUTLINE = "border border-black hover:bg-black hover:text-white";
    SERVER TOKO (Cloudflare Worker + database D1, kodenya di folder backend/)
    Alamat ini juga harus ada di "connect-src" pada vercel.json.
    ===================================================================== */
-const API_URL = import.meta.env.VITE_API_URL || "https://inyatiga-api.kursi.workers.dev/";
 
 // POST text/plain = tanpa preflight CORS. Selalu mengembalikan objek {ok, ...}.
 async function api(data, batasMs = 20000) {
@@ -258,7 +231,7 @@ const dataOrder = (o) => ({
   kodePos: o.form.kodePos,
   itemsData: o.items.map((i) => ({ id: i.id, size: i.size, qty: i.qty })),
   kurir: o.courier,
-  metode: o.pay === "qris" ? "QRIS" : `Transfer ${BANK.bank}`,
+  metode: o.pay === "qris" ? "QRIS" : `Transfer ${o.bank.bank}`,
   voucher: o.voucher || "",
   kodeUnik: o.kodeUnik,
   total: o.total,
@@ -274,7 +247,7 @@ function pesanOrder(r) {
     case "harga":
     case "produk":
     case "kurir":
-      return "Prices or products have been updated. Please refresh this page and try again.";
+      return "Prices or products have just been updated. Please check your cart and the total, then confirm again.";
     case "alamat":
       return "Please check your shipping address.";
     case "wa_tidak_valid":
@@ -294,22 +267,6 @@ function pesanOrder(r) {
    ===================================================================== */
 const STOCK_LOW = 3; // tampilkan "Sisa N" bila sisa <= angka ini
 const stockKey = (id, size) => `${id}|${size}`;
-
-async function fetchStock() {
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 8000);
-  try {
-    const res = await fetch(`${API_URL}?action=stok`, {
-      signal: ctrl.signal,
-    });
-    const j = await res.json();
-    return j && j.ok && j.stok && typeof j.stok === "object" ? j.stok : null;
-  } catch (_) {
-    return null;
-  } finally {
-    clearTimeout(timer);
-  }
-}
 
 /* =====================================================================
    AKUN PELANGGAN (daftar / masuk) — tersimpan di database server toko.
@@ -379,7 +336,7 @@ function pesanAkun(r) {
 
 /* =====================================================================
    GRATIS ONGKIR & KODE UNIK PEMBAYARAN
-   - Subtotal produk di atas FREE_ONGKIR_MIN => ongkir Rp0 untuk semua provinsi
+   - Subtotal produk di atas toko.gratisMin => ongkir Rp0 untuk semua provinsi
      (tarif kurir tetap dicatat sebagai subsidi yang ditanggung INYATIGA).
    - Kode unik 1-99 ditambahkan ke total supaya mutasi rekening mudah dicocokkan.
    ===================================================================== */
@@ -622,6 +579,14 @@ function Btn({ className = "", ...p }) {
   );
 }
 
+const STATUS_PEMBELI = {
+  "Menunggu Pembayaran": "Awaiting payment",
+  Lunas: "Paid",
+  Dikemas: "Packing",
+  Dikirim: "Shipped",
+  Selesai: "Completed",
+  Batal: "Cancelled",
+};
 const CART_KEY = "inyatiga_cart";
 const itemKeranjang = (p, size, qty) => ({
   key: p.id + "-" + size,
@@ -633,36 +598,51 @@ const itemKeranjang = (p, size, qty) => ({
   cat: p.cat,
   img: p.img || (p.images && p.images[0]),
   slug: p.slug,
-  weight: WEIGHT_GRAM[p.id] ?? 250,
+  weight: p.weight,
 });
 
 function App() {
   const [cat, setCat] = useState("All");
-  // Keranjang tersimpan di browser agar tidak hilang saat halaman dimuat ulang
-  const [cart, setCart] = useState(() => {
+  // Katalog dari server; null sampai pertama kali termuat
+  const [katalog, setKatalog] = useState(katalogTersimpan);
+  const [segar, setSegar] = useState(false); // sudah pernah mencoba memuat dari server
+  const { produk: produkTampil, toko } = katalog || KATALOG_AWAL;
+  // Keranjang tersimpan di browser agar tidak hilang saat halaman dimuat ulang.
+  // Yang disimpan hanya produk, ukuran, dan jumlah; nama dan harga selalu dari katalog terbaru.
+  const [isiCart, setCart] = useState(() => {
     try {
       const raw = JSON.parse(lsGet(CART_KEY) || "[]");
       if (!Array.isArray(raw)) return [];
       return raw
-        .map((i) => {
-          const p = VISIBLE.find((x) => x.id === i.id);
-          if (!p || !p.sizes.includes(i.size)) return null;
-          const qty = Math.max(1, Math.min(99, Math.floor(Number(i.qty) || 1)));
-          return itemKeranjang(p, i.size, qty);
-        })
-        .filter(Boolean);
+        .filter((i) => i && Number.isInteger(i.id) && typeof i.size === "string")
+        .map(({ id, size, qty }) => ({
+          key: id + "-" + size,
+          id,
+          size,
+          qty: Math.max(1, Math.min(99, Math.floor(Number(qty) || 1))),
+        }));
     } catch (_) {
       return [];
     }
   });
+  const cart = useMemo(
+    () =>
+      isiCart
+        .map((i) => {
+          const p = produkTampil.find((x) => x.id === i.id);
+          return p && p.sizes.includes(i.size) ? itemKeranjang(p, i.size, i.qty) : null;
+        })
+        .filter(Boolean),
+    [isiCart, produkTampil]
+  );
   useEffect(() => {
     lsSet(
       CART_KEY,
-      cart.length
-        ? JSON.stringify(cart.map(({ id, size, qty }) => ({ id, size, qty })))
+      isiCart.length
+        ? JSON.stringify(isiCart.map(({ id, size, qty }) => ({ id, size, qty })))
         : null
     );
-  }, [cart]);
+  }, [isiCart]);
   const [cartOpen, setCartOpen] = useState(false);
   const [route, setRoute] = useState(parseRoute);
   useEffect(() => {
@@ -671,12 +651,12 @@ function App() {
     return () => window.removeEventListener("popstate", onPop);
   }, []);
   const produk =
-    route.page === "produk" ? VISIBLE.find((p) => p.slug === route.slug) || null : null;
+    route.page === "produk" ? produkTampil.find((p) => p.slug === route.slug) || null : null;
   useEffect(() => {
     document.title = produk
       ? `${produk.name} | INYATIGA`
       : "INYATIGA | Road & Trail Running Gear";
-  }, [route.page, route.slug]);
+  }, [produk?.name]);
   const go = (path) => {
     if (window.location.pathname !== path) window.history.pushState(null, "", path);
     setRoute(parseRoute());
@@ -740,9 +720,12 @@ function App() {
   const kunciOrder = useRef({});
 
   const refreshStock = async () => {
-    const s = await fetchStock();
-    if (s) setStock(s);
-    return s;
+    const k = await muatKatalog();
+    if (k) {
+      setKatalog(k);
+      setStock(k.stok);
+    } else setKatalog((lama) => lama || KATALOG_AWAL);
+    setSegar(true);
   };
   useEffect(() => {
     refreshStock();
@@ -772,6 +755,21 @@ function App() {
     };
   }, []);
 
+  // Riwayat pesanan, dimuat setiap halaman akun dibuka. null = memuat
+  const [riwayat, setRiwayat] = useState(null);
+  const lihatAkun = akunOpen && akunMode === "profil" && !!user;
+  useEffect(() => {
+    if (!lihatAkun) return;
+    let batal = false;
+    setRiwayat(null);
+    apiAkun("pesanan_saya", { sesi }).then((r) => {
+      if (!batal) setRiwayat(r.ok ? r.pesanan : "gagal");
+    });
+    return () => {
+      batal = true;
+    };
+  }, [lihatAkun, user?.verified]);
+
   // Sisa stok satu ukuran; Infinity = tidak dibatasi / belum diketahui
   const left = (id, size) => {
     const v = stock ? stock[stockKey(id, size)] : undefined;
@@ -781,8 +779,8 @@ function App() {
   const allOut = (p) => p.sizes.every((s) => soldOut(p, s));
 
   const list = useMemo(
-    () => VISIBLE.filter((p) => cat === "All" || p.cat === cat),
-    [cat]
+    () => produkTampil.filter((p) => cat === "All" || p.cat === cat),
+    [cat, produkTampil]
   );
   const count = cart.reduce((s, i) => s + i.qty, 0);
   const subtotal = cart.reduce((s, i) => s + i.qty * i.price, 0);
@@ -828,7 +826,7 @@ function App() {
 
   // --- Ongkir dinamis sesuai alamat ---
   const totalWeight =
-    cart.reduce((s, i) => s + (i.weight || 250) * i.qty, 0) +
+    cart.reduce((s, i) => s + i.weight * i.qty, 0) +
     (cart.length ? PACKING_GRAM : 0);
   const billableKg = Math.max(1, Math.ceil(totalWeight / 1000));
   const addressReady = !!(
@@ -844,11 +842,11 @@ function App() {
             kota: loc.kota.name,
             kec: loc.kec.name,
             billableKg,
-          })
+          }, toko)
         : []),
       PICKUP_OPTION,
     ],
-    [addressReady, loc, billableKg]
+    [addressReady, loc, billableKg, toko]
   );
   // "Ambil di Toko" hanya terpilih bila dipilih sendiri oleh pembeli
   const selectedCourier =
@@ -858,10 +856,10 @@ function App() {
   const isPickup = !!selectedCourier?.pickup;
   const siapBayar = !!selectedCourier; // alamat lengkap + kurir, atau Ambil di Toko
   const diskon = voucher ? voucher.diskon : 0;
-  const biaya = hitungBiaya({ subtotal, diskon, courier: selectedCourier, kodeUnik });
+  const biaya = hitungBiaya({ subtotal, diskon, courier: selectedCourier, kodeUnik, gratisMin: toko.gratisMin });
   const ongkir = biaya.ongkir;
   const total = biaya.total;
-  const sisaGratis = FREE_ONGKIR_MIN - (subtotal - diskon);
+  const sisaGratis = toko.gratisMin - (subtotal - diskon);
 
   const flash = (m) => {
     setToast(m);
@@ -878,7 +876,7 @@ function App() {
     setCart((c) =>
       c.find((i) => i.key === key)
         ? c.map((i) => (i.key === key ? { ...i, qty: i.qty + 1 } : i))
-        : [...c, itemKeranjang(p, size, 1)]
+        : [...c, { key, id: p.id, size, qty: 1 }]
     );
     flash("Added to cart");
   };
@@ -900,10 +898,10 @@ function App() {
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(BANK.no);
+      await navigator.clipboard.writeText(toko.bank.no);
     } catch (e) {
       const t = document.createElement("textarea");
-      t.value = BANK.no;
+      t.value = toko.bank.no;
       document.body.appendChild(t);
       t.select();
       try {
@@ -968,6 +966,7 @@ function App() {
       total,
       courier: selectedCourier.label,
       pay,
+      bank: toko.bank,
       pickup: isPickup,
       form: isPickup
         ? {
@@ -1007,7 +1006,10 @@ function App() {
         setVoucher(null);
         setVMsg(`Voucher ${newOrder.voucher} removed: ${r.pesan}`);
         setErrs({ voucher: "This voucher is no longer valid. Check the total and confirm again." });
-      } else setErrs({ stok: pesanOrder(r) });
+      } else {
+        setErrs({ stok: pesanOrder(r) });
+        if (["harga", "produk", "kurir"].includes(r.error)) refreshStock();
+      }
       return;
     }
     setOrder({ ...newOrder, no: r.no });
@@ -1049,7 +1051,7 @@ function App() {
     const metodeBayar =
       o.pay === "qris"
         ? `QRIS to ${QRIS_NAMA}`
-        : `Bank transfer ${BANK.bank} (${BANK.no} a.n. ${BANK.nama})`;
+        : `Bank transfer ${o.bank.bank} (${o.bank.no} a.n. ${o.bank.nama})`;
 
     const pesan = [
       "Hi *INYATIGA* team, I'd like to confirm my order:",
@@ -1287,7 +1289,7 @@ function App() {
     </svg>
   );
   const navKategori = (cls) =>
-    CATS.map((c) => (
+    kategoriDari(katalog ? produkTampil : []).map((c) => (
       <button
         key={c}
         onClick={() => bukaKategori(c)}
@@ -1340,7 +1342,7 @@ function App() {
   return (
     <div className="min-h-screen bg-white text-black font-sans">
       <div className="bg-[#fce746] text-black text-[10px] md:text-[11px] font-bold tracking-[0.2em] text-center px-4 py-2 uppercase">
-        Free shipping across Indonesia on orders over {rp(FREE_ONGKIR_MIN)}
+        Free shipping across Indonesia on orders over {rp(toko.gratisMin)}
       </div>
       <header
         className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-neutral-200"
@@ -1401,10 +1403,17 @@ function App() {
         <main id="katalog" className="max-w-7xl mx-auto px-4 md:px-8 pt-8 md:pt-12 pb-20">
           <h1 className="text-[12px] md:text-sm tracking-[0.2em] uppercase mb-8">
             {cat === "All" ? "All Products" : cat}{" "}
-            <span className="font-mono text-neutral-400">{list.length}</span>
+            {katalog && <span className="font-mono text-neutral-400">{list.length}</span>}
           </h1>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-4 md:gap-x-8 gap-y-12 md:gap-y-16">
-            {list.map(kartuProduk)}
+            {katalog
+              ? list.map(kartuProduk)
+              : [1, 2, 3, 4].map((n) => (
+                  <div key={n} aria-hidden="true" className="animate-pulse">
+                    <div className="aspect-[4/5] bg-neutral-100" />
+                    <div className="mt-4 h-3 w-3/4 bg-neutral-100" />
+                  </div>
+                ))}
           </div>
         </main>
       )}
@@ -1480,12 +1489,12 @@ function App() {
                   </button>
                 )}
 
-                <p className="mt-10 pt-6 border-t border-neutral-200 text-sm leading-relaxed text-neutral-800">
+                <p className="mt-10 pt-6 border-t border-neutral-200 text-sm leading-relaxed text-neutral-800 whitespace-pre-line">
                   {produk.desc}
                 </p>
                 <ul className="mt-6 space-y-2 font-mono text-[10px] md:text-[11px] tracking-widest uppercase text-neutral-500">
-                  <li>Free shipping over {rp(FREE_ONGKIR_MIN)}</li>
-                  <li>Pay via QRIS or BCA transfer</li>
+                  <li>Free shipping over {rp(toko.gratisMin)}</li>
+                  <li>Pay via QRIS or {toko.bank.bank} transfer</li>
                   <li>
                     <a href="/syarat-ketentuan#pengembalian" className="underline hover:text-black">
                       7-day returns &amp; exchanges
@@ -1505,19 +1514,21 @@ function App() {
               </div>
             </div>
 
-            {VISIBLE.length > 1 && (
+            {produkTampil.length > 1 && (
             <section className="mt-24">
               <h2 className="text-[12px] md:text-sm tracking-[0.2em] uppercase mb-8">
                 More products
               </h2>
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-4 md:gap-x-8 gap-y-12">
-                {VISIBLE.filter((p) => p.id !== produk.id)
+                {produkTampil.filter((p) => p.id !== produk.id)
                   .slice(0, 4)
                   .map(kartuProduk)}
               </div>
             </section>
             )}
           </main>
+        ) : !segar ? (
+          <main className="max-w-7xl mx-auto px-4 md:px-8 py-24 text-center text-sm text-neutral-500">Loading…</main>
         ) : (
           <main className="max-w-7xl mx-auto px-4 md:px-8 py-24 text-center">
             <div className="font-mono text-[11px] tracking-widest text-neutral-500">404</div>
@@ -1654,7 +1665,7 @@ function App() {
               <div className="flex-1 min-w-0">
                 <button
                   onClick={() => {
-                    const p = PRODUCTS.find((x) => x.id === i.id);
+                    const p = produkTampil.find((x) => x.id === i.id);
                     if (p) bukaProduk(p);
                   }}
                   className="text-left text-[12px] font-bold uppercase tracking-wide leading-snug hover:underline"
@@ -1707,14 +1718,14 @@ function App() {
           {subtotal > 0 && (
             <div
               className={`text-xs font-bold mb-3 p-2 ${
-                subtotal > FREE_ONGKIR_MIN
+                subtotal > toko.gratisMin
                   ? "bg-[#fce746] text-black border border-black"
                   : "bg-neutral-100 text-neutral-700"
               }`}
             >
-              {subtotal > FREE_ONGKIR_MIN
+              {subtotal > toko.gratisMin
                 ? "Free shipping across Indonesia!"
-                : `Free shipping across Indonesia on orders over ${rp(FREE_ONGKIR_MIN)}. Add over ${rp(sisaGratis)} more to qualify.`}
+                : `Free shipping across Indonesia on orders over ${rp(toko.gratisMin)}. Add over ${rp(sisaGratis)} more to qualify.`}
             </div>
           )}
           <div className="flex justify-between font-bold mb-3">
@@ -1773,6 +1784,38 @@ function App() {
                   </div>
                 )}
                 <div className="text-sm text-neutral-600">{user.wa}</div>
+
+                <h3 className="text-xs font-bold tracking-widest mt-6 mb-2">MY ORDERS</h3>
+                {riwayat === null || riwayat === "gagal" || !riwayat.length ? (
+                  <p className="text-sm text-neutral-500 border border-dashed border-neutral-400 p-3">
+                    {riwayat === null
+                      ? "Loading your orders…"
+                      : riwayat === "gagal"
+                      ? "Couldn't load your orders. Close and reopen this page to try again."
+                      : "No orders yet."}
+                    {riwayat?.length === 0 && !user.verified && " Verify your email to also see orders you placed without signing in."}
+                  </p>
+                ) : (
+                  <ul className="border border-neutral-300 divide-y divide-neutral-200 max-h-80 overflow-y-auto">
+                    {riwayat.map((o) => (
+                      <li key={o.no} className="p-3 text-sm">
+                        <div className="flex flex-wrap justify-between gap-x-3 font-bold">
+                          <span>{o.no}</span>
+                          <span className={o.status === "Batal" ? "text-neutral-500" : ""}>{STATUS_PEMBELI[o.status] || o.status}</span>
+                        </div>
+                        <div className="text-neutral-600 whitespace-pre-line">{o.pesanan}</div>
+                        <div className="text-neutral-600">
+                          {new Date(o.waktu).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })} · {rp(o.total)}
+                        </div>
+                        {o.resi && (
+                          <div>
+                            {o.kurir}, tracking number: <b className="select-all">{o.resi}</b>
+                          </div>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
 
                 <h3 className="text-xs font-bold tracking-widest mt-6 mb-2">
                   SAVED SHIPPING ADDRESS
@@ -2566,13 +2609,13 @@ function App() {
                 {pay === "bank" && (
                   <div className="mt-4 bg-white border border-neutral-300 p-5">
                     <div className="text-xs text-neutral-500">Bank</div>
-                    <div className="font-bold">{BANK.bank}</div>
+                    <div className="font-bold">{toko.bank.bank}</div>
                     <div className="text-xs text-neutral-500 mt-3">
                       Account number
                     </div>
                     <div className="flex items-center justify-between gap-3">
                       <div className="text-2xl font-black tracking-wider">
-                        {BANK.no}
+                        {toko.bank.no}
                       </div>
                       <button
                         type="button"
@@ -2589,7 +2632,7 @@ function App() {
                     <div className="text-xs text-neutral-500 mt-3">
                       Account name
                     </div>
-                    <div className="font-bold">{BANK.nama}</div>
+                    <div className="font-bold">{toko.bank.nama}</div>
                     <div className="mt-4 pt-3 border-t border-neutral-200 text-sm">
                       Transfer total:{" "}
                       <b>{siapBayar ? rp(total) : "— (complete your address first)"}</b>
@@ -2738,7 +2781,7 @@ function App() {
                     Method:{" "}
                     {order.pay === "qris"
                       ? "QRIS"
-                      : `Transfer ${BANK.bank} ${BANK.no} a.n. ${BANK.nama}`}
+                      : `Transfer ${order.bank.bank} ${order.bank.no} a.n. ${order.bank.nama}`}
                   </div>
                 </div>
                 <a
@@ -2770,13 +2813,5 @@ function App() {
 }
 
 export default App;
-// Dipakai halaman Syarat & Ketentuan agar angka & kontak selalu sama dengan toko
-export {
-  WA,
-  WA_TAMPIL,
-  waHref,
-  BANK,
-  FREE_ONGKIR_MIN,
-  INSTANT_SUBSIDY,
-  INSTANT_SUBSIDY_THRESHOLD,
-};
+// Dipakai halaman Syarat & Ketentuan agar kontak selalu sama dengan toko
+export { WA_TAMPIL, waHref };
