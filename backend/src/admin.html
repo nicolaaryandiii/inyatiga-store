@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin INYATIGA</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 system-ui,sans-serif;color:#111;background:#fff}
+button,input,select,textarea{font:inherit;color:inherit;border:1px solid #999;background:#fff;padding:9px 11px;border-radius:0}
+input,select,textarea{width:100%;font-size:16px}
+button{cursor:pointer;font-weight:700}
+button.utama{background:#111;color:#fff;border-color:#111}
+button:disabled{opacity:.5}
+:focus-visible{outline:3px solid #0a58ca;outline-offset:1px}
+header{border-bottom:1px solid #111;padding:14px 16px 0;position:sticky;top:0;background:#fff;z-index:2}
+header .atas{display:flex;justify-content:space-between;align-items:center}
+h1{font-size:18px;margin:0;letter-spacing:.06em}
+h2{font-size:19px;margin:0 0 14px}
+h3{font-size:15px;margin:26px 0 8px}
+nav{display:flex;gap:4px;overflow-x:auto;margin-top:10px}
+nav button{border:0;border-bottom:3px solid transparent;padding:9px 10px;font-weight:600;color:#555;white-space:nowrap}
+nav button[aria-current]{border-color:#111;color:#111}
+main{max-width:1080px;margin:0 auto;padding:20px 16px 80px}
+.kecil{max-width:380px;margin:10vh auto;padding:0 16px}
+label{display:block;margin:0 0 12px;font-weight:600;font-size:14px}
+label>*{margin-top:4px;font-weight:400}
+label.cek{display:flex;gap:8px;align-items:center}
+label.cek input{width:auto;margin:0}
+.baris{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-bottom:14px}
+.baris>*{flex:1 1 140px;margin:0}
+.baris>button{flex:0 0 auto}
+.angka{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:#ccc;border:1px solid #ccc}
+.angka div{background:#fff;padding:12px}
+.angka b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.redup{color:#555;font-size:13px}
+.gulir{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:9px 10px 9px 0;border-bottom:1px solid #ddd;vertical-align:top}
+th{font-size:13px;color:#555}
+.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td input{width:90px}
+.pes{border:1px solid #bbb;margin-bottom:12px;padding:14px}
+.pes .kop{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.pes pre{font:inherit;white-space:pre-wrap;margin:8px 0;overflow-wrap:anywhere}
+.cat{background:#fff3cd;padding:8px 10px;margin:8px 0}
+.st{border:1px solid;padding:1px 8px;font-size:13px;font-weight:700;white-space:nowrap}
+.st-0{color:#8a5a00}.st-1,.st-2{color:#0a4fa8}.st-3{color:#5b2a9d}.st-4{color:#19692c}.st-5{color:#a11}
+#kabar{position:fixed;left:16px;right:16px;bottom:16px;max-width:520px;margin:auto;background:#111;color:#fff;padding:12px 16px;z-index:5}
+#kabar.salah{background:#a11}
+#kabar:empty{display:none}
+#cetak{display:none}
+@media print{
+  @page{margin:8mm}
+  body>*:not(#cetak){display:none!important}
+  #cetak{display:block}
+  .lbl{border:2px solid #000;padding:14px;max-width:140mm;break-after:page}
+  .lbl:last-child{break-after:auto}
+  .lbl h2{letter-spacing:.08em;margin:0}
+  .lbl hr{border:0;border-top:1px solid #000;margin:10px 0}
+  .lbl .besar{font-size:19px;font-weight:700}
+  .lbl pre{font:inherit;white-space:pre-wrap;margin:4px 0}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="kabar" role="status"></div>
+<div id="cetak"></div>
+<script nonce="__NONCE__">
+"use strict";
+const STATUS = ["Menunggu Pembayaran","Lunas","Dikemas","Dikirim","Selesai","Batal"];
+const app = document.getElementById("app"), kabarEl = document.getElementById("kabar"), cetakEl = document.getElementById("cetak");
+const rp = n => "Rp" + Number(n || 0).toLocaleString("id-ID");
+const fmt = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Makassar", day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+const tgl = ms => ms ? fmt.format(ms) : "-";
+const hariIni = ms => ms ? new Date(ms + 8 * 3600e3).toISOString().slice(0, 10) : "";
+let katalog = [];
+
+// Pembuat elemen: isi selalu lewat textContent, jadi data pelanggan tidak pernah dibaca sebagai HTML.
+function h(tag, attr, ...anak) {
+  const [t, ...kelas] = tag.split(".");
+  const el = document.createElement(t);
+  if (kelas.length) el.className = kelas.join(" ");
+  for (const [k, v] of Object.entries(attr || {})) {
+    if (v === undefined || v === null || v === false) continue;
+    if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (k in el && k !== "list") el[k] = v;
+    else el.setAttribute(k, v);
+  }
+  for (const a of anak.flat(9)) if (a !== null && a !== undefined && a !== false) el.append(a);
+  return el;
+}
+let jam;
+function kabar(t, salah) {
+  kabarEl.textContent = t; kabarEl.className = salah ? "salah" : "";
+  clearTimeout(jam); jam = setTimeout(() => (kabarEl.textContent = ""), salah ? 7000 : 2500);
+}
+async function api(aksi, data = {}) {
+  let r;
+  try {
+    const res = await fetch("/admin/api/" + aksi, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+    r = await res.json();
+    if (res.status === 401 && aksi !== "masuk" && aksi !== "aktivasi") { layarMasuk(); return null; }
+  } catch { r = { ok: false, pesan: "Koneksi gagal. Coba lagi." }; }
+  if (!r.ok) { kabar(r.pesan || "Gagal.", true); return null; }
+  return r;
+}
+async function kunciPass(p) {
+  const e = new TextEncoder();
+  const k = await crypto.subtle.importKey("raw", e.encode(p), "PBKDF2", false, ["deriveBits"]);
+  const b = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: e.encode("inyatiga-admin"), iterations: 300000 }, k, 256);
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
+}
+const tombol = (teks, fn, utama) => h("button" + (utama ? ".utama" : ""), { type: "button", onclick: async e => {
+  const b = e.currentTarget; b.disabled = true; try { await fn(); } finally { b.disabled = false; } } }, teks);
+const isian = (label, attr) => { const i = h("input", attr); return { el: h("label", null, label, i), i }; };
+const pilihan = (label, opsi, nilai) => {
+  const s = h("select", null, opsi.map(o => h("option", { value: Array.isArray(o) ? o[0] : o }, Array.isArray(o) ? o[1] : o)));
+  if (nilai !== undefined) s.value = nilai;
+  return { el: h("label", null, label, s), i: s };
+};
+const angka = v => { const s = String(v).replace(/[^\d]/g, ""); return s === "" ? 0 : Number(s); };
+
+function layarMasuk(kode) {
+  const aktif = kode !== undefined;
+  const k = isian("Kode aktivasi", { value: kode || "", autocomplete: "off" });
+  const p = isian(aktif ? "Buat password (minimal 10 karakter)" : "Password", { type: "password", autocomplete: aktif ? "new-password" : "current-password" });
+  const u = isian("Ulangi password", { type: "password", autocomplete: "new-password" });
+  const kirim = h("button.utama", { type: "submit" }, aktif ? "Aktifkan" : "Masuk");
+  app.replaceChildren(h("form.kecil", { onsubmit: async e => {
+    e.preventDefault();
+    if (aktif && p.i.value.length < 10) return kabar("Password minimal 10 karakter.", true);
+    if (aktif && p.i.value !== u.i.value) return kabar("Password tidak sama.", true);
+    kirim.disabled = true;
+    const r = await api(aktif ? "aktivasi" : "masuk", { pass: await kunciPass(p.i.value), kode: k.i.value });
+    kirim.disabled = false;
+    if (r) { history.replaceState(null, "", "/admin"); buka("ringkas"); }
+  } }, h("h2", null, "Admin INYATIGA"), aktif && k.el, p.el, aktif && u.el, kirim,
+    h("p", null, h("button", { type: "button", style: "border:0;padding:0;text-decoration:underline;font-weight:400", onclick: () => layarMasuk(aktif ? undefined : "") },
+      aktif ? "Sudah punya password" : "Punya kode aktivasi"))));
+  (aktif && !kode ? k.i : p.i).focus();
+}
+
+const TAB = { ringkas: "Ringkasan", pesanan: "Pesanan", stok: "Stok", voucher: "Voucher", pelanggan: "Pelanggan", atur: "Pengaturan" };
+async function buka(nama) {
+  const main = h("main", null, h("p.redup", null, "Memuat…"));
+  app.replaceChildren(h("header", null,
+    h("div.atas", null, h("h1", null, "INYATIGA"), tombol("Keluar", async () => { await api("keluar"); layarMasuk(); })),
+    h("nav", null, Object.entries(TAB).map(([k, v]) => h("button", { type: "button", "aria-current": k === nama ? "page" : null, onclick: () => buka(k) }, v)))), main);
+  if (!katalog.length || nama === "ringkas") {
+    const r = await api("ringkas"); if (!r) return;
+    katalog = r.katalog;
+    if (nama === "ringkas") return isiRingkas(main, r);
+  }
+  await ({ pesanan: isiPesanan, stok: isiStok, voucher: isiVoucher, pelanggan: isiPelanggan, atur: isiAtur })[nama](main);
+}
+const namaProduk = id => (katalog.find(p => p.id === id) || {}).name || "Produk " + id;
+const tabel = (kepala, baris) => h("div.gulir", null, h("table", null,
+  h("thead", null, h("tr", null, kepala.map(k => h(k[1] ? "th.n" : "th", null, k[0])))),
+  h("tbody", null, baris.map(b => h("tr", null, b.map((s, i) => h(kepala[i][1] ? "td.n" : "td", null, s)))))));
+
+function isiRingkas(main, r) {
+  const t = r.total, kotak = (a, b, c) => h("div", null, h("span.redup", null, a), h("b", null, b), c && h("span.redup", null, c));
+  main.replaceChildren(h("h2", null, "Ringkasan"),
+    h("div.angka", null, kotak("Omzet (sudah dibayar)", rp(t.omzet), t.dibayar + " pesanan"), kotak("Menunggu pembayaran", String(t.menunggu), rp(t.menunggu_rp)),
+      kotak("Perlu dikemas/dikirim", String(t.perlu_kirim)), kotak("Semua pesanan", String(t.pesanan), "tanpa yang batal")),
+    h("h3", null, "Rincian pesanan yang sudah dibayar"),
+    tabel([["Komponen"], ["Jumlah", 1]], [["Harga produk", rp(t.produk)], ["Diskon voucher", "-" + rp(t.diskon)], ["Ongkir dibayar pembeli", rp(t.ongkir)], ["Kode unik", rp(t.kode_unik)], ["Subsidi ongkir (ditanggung toko)", rp(t.subsidi)]]),
+    ...(r.menipis.length ? [h("h3", null, "Stok menipis"), tabel([["Produk"], ["Ukuran"], ["Sisa", 1]], r.menipis.map(m => [namaProduk(m.produk_id), m.ukuran, String(m.sisa)]))] : []),
+    h("h3", null, "Per hari"),
+    r.hari.length ? tabel([["Tanggal"], ["Pesanan", 1], ["Barang", 1], ["Omzet", 1]], r.hari.map(x => [x.tgl, String(x.pesanan), String(x.item), rp(x.omzet)])) : h("p", null, "Belum ada pesanan."));
+}
+
+const lencana = s => h("span.st.st-" + STATUS.indexOf(s), null, s);
+const alamatLengkap = o => [o.alamat, o.kecamatan, o.kota, o.provinsi, o.kode_pos].filter(x => x && x !== "-").join(", ");
+const waLink = (wa, teks) => "https://wa.me/" + wa.replace(/^0/, "62") + (teks ? "?text=" + encodeURIComponent(teks) : "");
+
+async function isiPesanan(main) {
+  const f = pilihan("Status", [["", "Semua"], ...STATUS]), q = isian("Cari", { placeholder: "No. order, nama, WhatsApp, resi" });
+  const daftar = h("div");
+  let hal = 0;
+  const muat = async lanjut => {
+    hal = lanjut ? hal + 1 : 0;
+    const r = await api("pesanan", { status: f.i.value, q: q.i.value, hal }); if (!r) return;
+    if (!lanjut) daftar.replaceChildren();
+    daftar.querySelector(".lagi")?.remove();
+    daftar.append(...r.baris.map(kartu));
+    if (!r.baris.length && !lanjut) daftar.append(h("p", null, "Tidak ada pesanan."));
+    if (r.lagi) daftar.append(h("p.lagi", null, tombol("Muat lagi", () => muat(true))));
+  };
+  f.i.onchange = () => muat(); q.i.onchange = () => muat();
+  main.replaceChildren(h("h2", null, "Pesanan"),
+    h("div.baris", null, f.el, q.el, tombol("Tambah pesanan", () => formPesanan(main), true), tombol("Unduh CSV", unduhPesanan),
+      tombol("Cetak label Lunas/Dikemas", async () => {
+        const a = await api("pesanan", { status: "Lunas", semua: true }), b = await api("pesanan", { status: "Dikemas", semua: true });
+        if (!a || !b) return; const s = [...a.baris, ...b.baris];
+        s.length ? cetak(s) : kabar("Tidak ada pesanan Lunas atau Dikemas.");
+      })), daftar);
+  await muat();
+}
+function kartu(o) {
+  const st = pilihan("Status", STATUS, o.status), resi = isian("No. resi", { value: o.resi, maxLength: 60 }), cat = isian("Catatan", { value: o.catatan, maxLength: 500 });
+  const tempatSt = h("span", null, lencana(o.status));
+  const rinci = [
+    ["Produk", rp(o.subtotal)], o.diskon > 0 && ["Voucher " + o.voucher, "-" + rp(o.diskon)], [o.kurir, o.ongkir ? rp(o.ongkir) : "Rp0"],
+    o.kode_unik > 0 && ["Kode unik", rp(o.kode_unik)] ].filter(Boolean).map(x => x[0] + ": " + x[1]).join("\n");
+  return h("div.pes", null,
+    h("div.kop", null, h("div", null, h("b", null, o.no), " ", tempatSt, h("div.redup", null, tgl(o.waktu) + " WITA")), h("div", { style: "text-align:right" }, h("b", { style: "font-size:18px" }, rp(o.total)), h("div.redup", null, o.metode))),
+    o.catatan && h("div.cat", null, o.catatan),
+    h("pre", null, o.pesanan),
+    h("pre", null, h("b", null, o.nama), " · ", h("a", { href: waLink(o.wa, "Halo " + o.nama + ", ini INYATIGA tentang pesanan " + o.no + "."), target: "_blank", rel: "noopener noreferrer" }, o.wa), o.email && " · " + o.email, "\n", alamatLengkap(o)),
+    h("pre.redup", null, rinci),
+    h("div.baris", null, st.el, resi.el, cat.el, tombol("Simpan", async () => {
+      if (await api("pesanan_ubah", { id: o.id, status: st.i.value, resi: resi.i.value, catatan: cat.i.value })) {
+        o.status = st.i.value; o.resi = resi.i.value; o.catatan = cat.i.value; tempatSt.replaceChildren(lencana(o.status)); kabar("Tersimpan.");
+      }
+    }, true), tombol("Cetak label", () => cetak([o]))));
+}
+function cetak(list) {
+  cetakEl.replaceChildren(...list.map(o => h("div.lbl", null,
+    h("h2", null, "INYATIGA"), h("div", null, "Pengirim: INYATIGA, Samarinda · 0811-5512-003"), h("hr"),
+    h("div", null, "Penerima"), h("div.besar", null, o.nama), h("div", null, o.wa), h("div", null, alamatLengkap(o)), h("hr"),
+    h("div", null, h("b", null, o.no), " · " + tgl(o.waktu)), h("div", null, o.kurir + " · " + (o.berat_gram / 1000).toLocaleString("id-ID") + " kg" + (o.resi ? " · Resi " + o.resi : "")),
+    h("hr"), h("pre", null, o.pesanan), h("div", null, "Jumlah barang: " + o.jumlah_item))));
+  window.print();
+}
+function unduh(nama, kepala, baris) {
+  // awalan ' mencegah isian pelanggan dijalankan sebagai rumus oleh Excel/Sheets
+  const sel = v => { let s = String(v ?? ""); if (typeof v !== "number" && /^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+  const isi = "\ufeff" + [kepala, ...baris].map(b => b.map(sel).join(",")).join("\r\n");
+  const a = h("a", { href: URL.createObjectURL(new Blob([isi], { type: "text/csv;charset=utf-8" })), download: nama });
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+async function unduhPesanan() {
+  const r = await api("pesanan", { semua: true }); if (!r) return;
+  const k = ["no","nama","wa","email","alamat","kecamatan","kota","provinsi","kode_pos","pesanan","jumlah_item","subtotal","voucher","diskon","kurir","ongkir_tarif","subsidi","ongkir","kode_unik","total","metode","berat_gram","status","resi","catatan"];
+  unduh("pesanan-inyatiga-" + hariIni(Date.now()) + ".csv", ["waktu_wita", ...k], r.baris.map(o => [tgl(o.waktu), ...k.map(x => o[x])]));
+}
+function formPesanan(main) {
+  const nama = isian("Nama", {}), wa = isian("WhatsApp", { inputMode: "tel", placeholder: "08…" }), alamat = isian("Alamat (kosongkan bila ambil di toko)", {});
+  const kurir = isian("Kurir", { value: "Store Pickup" }), metode = pilihan("Pembayaran", ["QRIS", "Transfer BCA", "Tunai"]), status = pilihan("Status", STATUS, "Lunas");
+  const sub = isian("Harga barang", { inputMode: "numeric" }), ong = isian("Ongkir", { inputMode: "numeric", value: "0" }), cat = isian("Catatan", {});
+  const wadah = h("div"), baris = [];
+  const hitung = () => { sub.i.value = baris.reduce((s, b) => { const [id] = b.p.i.value.split("|"); return s + (katalog.find(x => x.id === Number(id))?.price || 0) * angka(b.q.i.value); }, 0); };
+  const tambah = () => {
+    const p = pilihan("Barang", katalog.flatMap(x => x.sizes.map(s => [x.id + "|" + s, x.name + " (" + s + ")"]))), q = isian("Jumlah", { type: "number", min: 1, value: 1 });
+    p.i.onchange = q.i.oninput = hitung; baris.push({ p, q }); wadah.append(h("div.baris", null, p.el, q.el)); hitung();
+  };
+  tambah();
+  main.replaceChildren(h("h2", null, "Tambah pesanan di luar website"), h("p.redup", null, "Untuk penjualan di bazar, WhatsApp, atau door prize. Stok ikut berkurang."),
+    h("div.baris", null, nama.el, wa.el), wadah, h("p", null, tombol("Barang lain", async () => tambah())), h("div.baris", null, sub.el, ong.el, metode.el, status.el), h("div.baris", null, alamat.el, kurir.el, cat.el),
+    h("div.baris", null, tombol("Simpan pesanan", async () => {
+      const r = await api("pesanan_tambah", { nama: nama.i.value, wa: wa.i.value, alamat: alamat.i.value, kurir: kurir.i.value, metode: metode.i.value, status: status.i.value, subtotal: angka(sub.i.value), ongkir: angka(ong.i.value), catatan: cat.i.value,
+        items: baris.map(b => { const [id, ...s] = b.p.i.value.split("|"); return { id: Number(id), size: s.join("|"), qty: angka(b.q.i.value) }; }) });
+      if (r) { kabar("Pesanan " + r.no + " tersimpan."); buka("pesanan"); }
+    }, true), tombol("Batal", () => buka("pesanan"))));
+}
+
+async function isiStok(main) {
+  const r = await api("stok"); if (!r) return;
+  main.replaceChildren(h("h2", null, "Stok"),
+    h("p.redup", null, "Isi total barang yang pernah masuk. Sisa dihitung otomatis dari pesanan yang tidak batal. Kosong berarti dijual tanpa batas; 0 berarti habis."),
+    tabel([["Produk"], ["Ukuran"], ["Stok masuk"], ["Terjual", 1], ["Sisa", 1], [""]], r.baris.map(b => {
+      const i = h("input", { inputMode: "numeric", value: b.masuk ?? "", "aria-label": "Stok masuk " + b.nama + " " + b.ukuran });
+      const sisa = h("b"), segar = () => (sisa.textContent = b.masuk === null ? "∞" : String(Math.max(0, b.masuk - b.terjual))); segar();
+      return [h("span", null, b.nama, b.hidden && h("span.redup", null, " (disembunyikan)")), b.ukuran, i, String(b.terjual), sisa, tombol("Simpan", async () => {
+        const v = i.value.trim() === "" ? null : angka(i.value);
+        if (await api("stok_ubah", { produk_id: b.produk_id, ukuran: b.ukuran, masuk: v })) { b.masuk = v; segar(); kabar("Stok tersimpan."); } })];
+    })));
+}
+
+async function isiVoucher(main) {
+  const r = await api("voucher"); if (!r) return;
+  const batas = v => v ? String(v) : "∞";
+  main.replaceChildren(h("h2", null, "Voucher"), h("p", null, tombol("Voucher baru", async () => formVoucher(main, null), true)),
+    r.baris.length ? tabel([["Kode"], ["Potongan"], ["Min. belanja", 1], ["Terpakai", 1], ["Berlaku"], ["Status"], [""]], r.baris.map(v => [h("b", null, v.kode),
+      v.jenis === "Persen" ? v.nilai + "%" + (v.maks_diskon ? " (maks " + rp(v.maks_diskon) + ")" : "") : rp(v.nilai), rp(v.min_belanja), v.terpakai + " / " + batas(v.kuota),
+      (hariIni(v.mulai) || "sekarang") + " s/d " + (v.berakhir ? hariIni(v.berakhir - 1) : "seterusnya"), v.aktif ? "Aktif" : "Mati", tombol("Ubah", async () => formVoucher(main, v))])) : h("p", null, "Belum ada voucher."));
+}
+function formVoucher(main, v) {
+  const a = v || { jenis: "Persen", aktif: 1, maks_per_wa: 1 }, n = x => ({ inputMode: "numeric", value: x || 0 });
+  const kode = isian("Kode", { value: a.kode || "", readOnly: !!v, maxLength: 20 }), jenis = pilihan("Jenis", [["Persen", "Persen (%)"], ["Nominal", "Nominal (Rp)"]], a.jenis), nilai = isian("Nilai", n(a.nilai));
+  const maks = isian("Maks diskon (0 = tanpa batas)", n(a.maks_diskon)), min = isian("Min. belanja", n(a.min_belanja)), kuota = isian("Kuota (0 = tanpa batas)", n(a.kuota)), per = isian("Maks per nomor WA (0 = tanpa batas)", n(a.maks_per_wa));
+  const mulai = isian("Mulai (opsional)", { type: "date", value: hariIni(a.mulai) }), akhir = isian("Berakhir (opsional, termasuk hari itu)", { type: "date", value: a.berakhir ? hariIni(a.berakhir - 1) : "" });
+  const des = isian("Keterangan yang dilihat pembeli (opsional)", { value: a.deskripsi || "", maxLength: 200 }), aktif = h("input", { type: "checkbox", checked: !!a.aktif });
+  main.replaceChildren(h("h2", null, v ? "Ubah voucher" : "Voucher baru"), h("div.baris", null, kode.el, jenis.el, nilai.el), h("div.baris", null, maks.el, min.el, kuota.el, per.el), h("div.baris", null, mulai.el, akhir.el), des.el,
+    h("label.cek", null, aktif, "Aktif"), h("div.baris", null, tombol("Simpan", async () => {
+      if (await api("voucher_simpan", { kode: kode.i.value, jenis: jenis.i.value, nilai: angka(nilai.i.value), maks_diskon: angka(maks.i.value), min_belanja: angka(min.i.value), kuota: angka(kuota.i.value), maks_per_wa: angka(per.i.value), mulai: mulai.i.value, berakhir: akhir.i.value, aktif: aktif.checked, deskripsi: des.i.value })) { kabar("Voucher tersimpan."); buka("voucher"); }
+    }, true), tombol("Kembali", () => buka("voucher")), v && tombol("Hapus voucher", async () => { if (confirm("Hapus voucher " + v.kode + "?") && await api("voucher_hapus", { kode: v.kode })) buka("voucher"); })));
+}
+
+async function isiPelanggan(main) {
+  const r = await api("pelanggan"); if (!r) return;
+  main.replaceChildren(h("h2", null, "Pelanggan terdaftar (" + r.baris.length + ")"),
+    h("p", null, tombol("Unduh CSV", async () => unduh("pelanggan-inyatiga-" + hariIni(Date.now()) + ".csv", ["nama", "email", "wa", "alamat", "setuju_promo", "email_terverifikasi", "daftar", "login_terakhir", "pesanan"],
+      r.baris.map(a => [a.nama, a.email, a.wa, alamatLengkap(a), a.promo ? "Ya" : "Tidak", a.verified ? "Ya" : "Belum", tgl(a.daftar_at), tgl(a.login_at), a.pesanan])))),
+    r.baris.length ? tabel([["Nama"], ["Email"], ["WhatsApp"], ["Alamat"], ["Promo"], ["Pesanan", 1], ["Daftar"]], r.baris.map(a => [a.nama, h("span", null, a.email, !a.verified && h("div.redup", null, "belum verifikasi")),
+      h("a", { href: waLink(a.wa), target: "_blank", rel: "noopener noreferrer" }, a.wa), alamatLengkap(a) || "-", a.promo ? "Ya" : "Tidak", String(a.pesanan), tgl(a.daftar_at)])) : h("p", null, "Belum ada pelanggan terdaftar."));
+}
+
+async function isiAtur(main) {
+  const r = await api("pengaturan"); if (!r) return;
+  const jamB = isian("Batalkan pesanan yang belum dibayar setelah (jam, 0 = jangan pernah)", { inputMode: "numeric", value: r.batal_otomatis_jam });
+  const lama = isian("Password lama", { type: "password", autocomplete: "current-password" }), baru = isian("Password baru (minimal 10 karakter)", { type: "password", autocomplete: "new-password" });
+  main.replaceChildren(h("h2", null, "Pengaturan"), h("div", { style: "max-width:460px" }, jamB.el, tombol("Simpan", async () => { if (await api("pengaturan_simpan", { batal_otomatis_jam: angka(jamB.i.value) })) kabar("Tersimpan."); }, true),
+    h("h3", null, "Ganti password"), lama.el, baru.el, tombol("Ganti password", async () => {
+      if (baru.i.value.length < 10) return kabar("Password minimal 10 karakter.", true);
+      if (await api("ganti_password", { lama: await kunciPass(lama.i.value), baru: await kunciPass(baru.i.value) })) { lama.i.value = baru.i.value = ""; kabar("Password diganti."); }
+    }, true)), h("h3", null, "Perubahan terakhir"), r.riwayat.length ? tabel([["Waktu"], ["Bagian"], ["Objek"], ["Detail"]], r.riwayat.map(x => [tgl(x.waktu), x.aksi, x.objek, x.detail])) : h("p", null, "Belum ada."));
+}
+
+const awal = location.hash.match(/^#aktivasi=([\w-]+)$/);
+if (awal) layarMasuk(awal[1]); else buka("ringkas");
+</script>
+</body>
+</html>

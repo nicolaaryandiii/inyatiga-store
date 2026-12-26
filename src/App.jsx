@@ -1,5 +1,17 @@
 import { useState, useMemo, useEffect, useRef } from "react";
 import { buildDynamicQris, qrSvg } from "./qris.js";
+import {
+  BANK,
+  FREE_ONGKIR_MIN,
+  INSTANT_SUBSIDY,
+  INSTANT_SUBSIDY_THRESHOLD,
+  PACKING_GRAM,
+  PICKUP_OPTION,
+  PRODUCTS,
+  WEIGHT_GRAM,
+  getShippingOptions,
+  hitungBiaya,
+} from "./katalog.js";
 
 const rp = (n) => "Rp" + n.toLocaleString("id-ID");
 const WA = "628115512003";
@@ -100,7 +112,6 @@ const BANTUAN = [
     ].join("\n"),
   },
 ];
-const BANK = { bank: "BCA", no: "0273002003", nama: "Nicola Aryandi Putra" };
 
 /* =====================================================================
    WILAYAH INDONESIA (Provinsi -> Kota/Kabupaten -> Kecamatan)
@@ -171,180 +182,7 @@ const toTitle = (s = "") =>
     .replace(/\bDki\b/g, "DKI")
     .replace(/\bDi\b/g, "DI");
 
-/* =====================================================================
-   ONGKIR
-   Asal pengiriman: Samarinda, Kalimantan Timur.
-
-   PENTING: angka di bawah adalah TARIF ESTIMASI per kg berdasarkan zona
-   (bukan tarif resmi real-time). Kalibrasi dengan menu "Cek Tarif" di
-   jne.co.id / jet.co.id untuk beberapa kota tujuan, lalu ubah angkanya.
-   Tarif resmi real-time butuh API key (RajaOngkir / Biteship), lihat
-   fungsi getShippingOptions() sebagai titik penggantinya.
-   ===================================================================== */
-const ZONE_ETA = [
-  "1–2 days", "2–3 days", "3–5 days", "3–5 days",
-  "3–6 days", "4–7 days", "4–7 days", "7–14 days",
-];
-const REGULAR_COURIERS = [
-  // tarif per kg untuk zona 1..8
-  { id: "JNE", label: "JNE Regular", perKg: [9000, 14000, 24000, 32000, 36000, 42000, 44000, 85000] },
-  { id: "J&T", label: "J&T Express", perKg: [9000, 13000, 25000, 33000, 34000, 43000, 45000, 90000] },
-];
-
-// Zona 1: sekota Samarinda | 2: Kaltim lainnya | 3: Kalimantan lainnya | 4: Sulawesi
-// Zona 5: Jawa | 6: Bali & Nusa Tenggara | 7: Sumatera | 8: Maluku & Papua
-function zoneOf(provName = "", kotaName = "") {
-  const p = provName.toUpperCase();
-  const k = kotaName.toUpperCase();
-  if (p.includes("KALIMANTAN TIMUR")) return k.includes("SAMARINDA") ? 1 : 2;
-  if (p.includes("KALIMANTAN")) return 3;
-  if (p.includes("SULAWESI") || p.includes("GORONTALO")) return 4;
-  if (["JAWA", "JAKARTA", "BANTEN", "YOGYAKARTA"].some((x) => p.includes(x))) return 5;
-  if (p.includes("BALI") || p.includes("NUSA TENGGARA")) return 6;
-  if (p.includes("MALUKU") || p.includes("PAPUA")) return 8;
-  return 7; // Sumatera & sisanya
-}
-
-// Kurir Instan: hanya area Kota Samarinda, tarif estimasi per kecamatan.
-// Sesuaikan dengan titik pickup-mu. Kecamatan yang tidak terdaftar memakai INSTANT_DEFAULT.
-const INSTANT_CITIES = ["SAMARINDA"];
-const INSTANT_DEFAULT = 30000;
-const INSTANT_BY_KECAMATAN = {
-  "SAMARINDA ULU": 20000,
-  "SAMARINDA ILIR": 20000,
-  "SAMARINDA KOTA": 20000,
-  "SUNGAI PINANG": 22000,
-  "SAMARINDA SEBERANG": 25000,
-  "SUNGAI KUNJANG": 28000,
-  "SAMARINDA UTARA": 32000,
-  SAMBUTAN: 42000,
-  "LOA JANAN ILIR": 45000,
-  PALARAN: 50000,
-};
-const INSTANT_SUBSIDY_THRESHOLD = 35000; // subsidi berlaku bila tarif lebih dari ini
-const INSTANT_SUBSIDY = 15000; // potongan untuk pembeli
-
-// Berat estimasi per produk (gram) + bungkus. Ubah sesuai timbangan asli.
-const WEIGHT_GRAM = { 1: 150, 2: 220, 3: 300, 4: 250, 5: 300, 6: 80 };
-const PACKING_GRAM = 100;
-
-// Ambil di Toko: tanpa ongkir, tidak butuh alamat pengiriman.
-// Alamat pengambilan dikonfirmasi admin lewat WhatsApp.
-const PICKUP_ID = "Pickup";
-const PICKUP_LABEL = "Store Pickup";
-const PICKUP_OPTION = {
-  id: PICKUP_ID,
-  label: PICKUP_LABEL,
-  est: "Admin will confirm the pickup address",
-  base: 0,
-  subsidy: 0,
-  fee: 0,
-  available: true,
-  note: "",
-  pickup: true,
-};
-
-function getShippingOptions({ prov, kota, kec, billableKg }) {
-  const zone = zoneOf(prov, kota);
-  const regular = REGULAR_COURIERS.map((c) => {
-    const base = c.perKg[zone - 1] * billableKg;
-    return {
-      id: c.id,
-      label: c.label,
-      est: ZONE_ETA[zone - 1],
-      base,
-      subsidy: 0,
-      fee: base,
-      available: true,
-      note: "",
-    };
-  });
-
-  const instantOk = INSTANT_CITIES.some((c) => (kota || "").toUpperCase().includes(c));
-  const instantBase = INSTANT_BY_KECAMATAN[(kec || "").toUpperCase().trim()] ?? INSTANT_DEFAULT;
-  const subsidy = instantBase > INSTANT_SUBSIDY_THRESHOLD ? INSTANT_SUBSIDY : 0;
-  const instant = {
-    id: "Instant",
-    label: "Instant Courier",
-    est: "Today",
-    base: instantBase,
-    subsidy,
-    fee: instantBase - subsidy,
-    available: instantOk,
-    note: instantOk ? "" : "Only available within Samarinda City",
-  };
-
-  return [...regular, instant];
-}
-
 const EMPTY_LOC = { prov: null, kota: null, kec: null };
-
-// Tambahkan field `img: "/nama-file.jpg"` jika ingin menampilkan foto produk asli dari folder public/
-const PRODUCTS = [
-  {
-    id: 1,
-    name: 'Six-Panel Nylon Crinkle Cap "ROAD & TRAIL"',
-    cat: "Headwear",
-    price: 185000,
-    sizes: ["All Size"],
-    desc: "Six-panel crinkle nylon cap. Lightweight, quick-drying, with an adjustable strap. Made for both road and trail running.",
-    images: [
-      "/produk/rnt-hat-front.png",
-      "/produk/rnt-hat-side.png",
-      "/produk/rnt-hat-back.png",
-      "/produk/rnt-hat-inside.png",
-      "/produk/rnt-hat-onfit-1.jpg",
-      "/produk/rnt-hat-onfit-2.jpg",
-      "/produk/rnt-hat-onfit-3.jpg",
-    ],
-    hover: "/produk/rnt-hat-onfit-1.jpg", // foto on-fit saat kursor di atas kartu katalog
-  },
-  {
-    id: 2,
-    hidden: true, // disembunyikan dulu; hapus baris ini untuk menampilkan lagi
-    name: 'Running Tee "LONG WAY HOME"',
-    cat: "Apparel",
-    price: 165000,
-    sizes: ["S", "M", "L", "XL"],
-    desc: "Breathable running tee with a graphic print. Relaxed fit, comfortable for daily wear and long runs.",
-  },
-  {
-    id: 3,
-    hidden: true, // disembunyikan dulu; hapus baris ini untuk menampilkan lagi
-    name: "Trail Shorts 2-in-1",
-    cat: "Apparel",
-    price: 245000,
-    sizes: ["S", "M", "L", "XL"],
-    desc: "Running shorts with an inner tight and utility pockets. Lightweight, abrasion-resistant fabric.",
-  },
-  {
-    id: 4,
-    hidden: true, // disembunyikan dulu; hapus baris ini untuk menampilkan lagi
-    name: "Utility Totebag",
-    cat: "Accessories",
-    price: 95000,
-    sizes: ["One Size"],
-    desc: "Heavy canvas tote with an inner pocket. Fits running shoes, a bottle, and daily essentials.",
-  },
-  {
-    id: 5,
-    hidden: true, // disembunyikan dulu; hapus baris ini untuk menampilkan lagi
-    name: "Raglan Long Sleeve Jersey",
-    cat: "Apparel",
-    price: 275000,
-    sizes: ["S", "M", "L", "XL"],
-    desc: "Raglan long sleeve jersey with back ventilation. Ideal for morning runs and trails.",
-  },
-  {
-    id: 6,
-    hidden: true, // disembunyikan dulu; hapus baris ini untuk menampilkan lagi
-    name: "Ziplock Gear Pouch",
-    cat: "Accessories",
-    price: 55000,
-    sizes: ["One Size"],
-    desc: "Clear waterproof pouch for your phone, keys, and energy gels on the run.",
-  },
-];
 
 // Slug untuk URL halaman produk: /produk/<slug>
 const slugify = (t) =>
@@ -381,72 +219,87 @@ const BTN_PRIMARY =
 const BTN_OUTLINE = "border border-black hover:bg-black hover:text-white";
 
 /* =====================================================================
-   REKAP ORDER KE GOOGLE SHEETS (via Google Apps Script Web App)
-   Isi ORDER_WEBHOOK_URL dengan URL Web App (berakhiran /exec).
-   Selama masih kosong, pengiriman ke Sheets nonaktif dan checkout
-   tetap berjalan normal. ORDER_TOKEN harus sama dengan TOKEN di Code.gs.
+   SERVER TOKO (Cloudflare Worker + database D1, kodenya di folder backend/)
+   Alamat ini juga harus ada di "connect-src" pada vercel.json.
    ===================================================================== */
-const ORDER_WEBHOOK_URL =
-  "https://script.google.com/macros/s/AKfycbztIvSvwPnts41FGWzksXVD5LcXICiYISqTpNSctKpjwFEraSgW5DZ6eZHLV0IkZPm7/exec";
-const ORDER_TOKEN = "25a3ea1e8215a5be0740fa6f";
+const API_URL = import.meta.env.VITE_API_URL || "https://inyatiga-api.kursi.workers.dev/";
 
-function sendOrderToSheet(o) {
-  if (!ORDER_WEBHOOK_URL) return;
-  const payload = {
-    token: ORDER_TOKEN,
-    no: o.no,
-    nama: o.form.nama,
-    wa: o.form.wa,
-    alamat: o.form.alamat,
-    kecamatan: o.alamatLengkap.kecamatan,
-    kota: o.alamatLengkap.kota,
-    provinsi: o.alamatLengkap.provinsi,
-    kodePos: o.form.kodePos,
-    items: o.items.map((i) => `${i.name} (${i.size}) x${i.qty}`).join("\n"),
-    itemsData: o.items.map((i) => ({ id: i.id, size: i.size, qty: i.qty })),
-    sesi: o.sesi || "",
-    email: o.form.email || "",
-    jumlahItem: o.items.reduce((s, i) => s + i.qty, 0),
-    subtotal: o.subtotal,
-    kurir: o.courier,
-    ongkirTarif: o.ongkirBase,
-    subsidi: o.subsidy,
-    kodeUnik: o.kodeUnik || 0,
-    voucher: o.voucher || "",
-    diskon: o.diskon || 0,
-    ongkir: o.ongkir,
-    total: o.total,
-    metode: o.pay === "qris" ? "QRIS" : `Transfer ${BANK.bank}`,
-    beratKg: Math.round((o.beratGram / 1000) * 100) / 100,
-  };
+// POST text/plain = tanpa preflight CORS. Selalu mengembalikan objek {ok, ...}.
+async function api(data, batasMs = 20000) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), batasMs);
   try {
-    // text/plain + no-cors = tanpa preflight; kirim dan lupakan (tidak menghalangi checkout)
-    fetch(ORDER_WEBHOOK_URL, {
+    const res = await fetch(API_URL, {
       method: "POST",
-      mode: "no-cors",
-      keepalive: true,
       headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify(payload),
-    }).catch(() => {});
+      body: JSON.stringify(data),
+      signal: ctrl.signal,
+    });
+    const j = await res.json();
+    return j && typeof j === "object" ? j : { ok: false, error: "respons" };
   } catch (_) {
-    /* abaikan: pesanan tetap bisa dikonfirmasi via WhatsApp */
+    return { ok: false, error: "jaringan" };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// Data order untuk server. Harga, ongkir, dan diskon dihitung ulang di server;
+// `total` dikirim hanya untuk memastikan pembeli melihat angka yang sama.
+const dataOrder = (o) => ({
+  action: "pesan",
+  nama: o.form.nama,
+  wa: o.form.wa,
+  email: o.form.email || "",
+  alamat: o.form.alamat,
+  kecamatan: o.alamatLengkap.kecamatan,
+  kota: o.alamatLengkap.kota,
+  provinsi: o.alamatLengkap.provinsi,
+  kodePos: o.form.kodePos,
+  itemsData: o.items.map((i) => ({ id: i.id, size: i.size, qty: i.qty })),
+  kurir: o.courier,
+  metode: o.pay === "qris" ? "QRIS" : `Transfer ${BANK.bank}`,
+  voucher: o.voucher || "",
+  kodeUnik: o.kodeUnik,
+  total: o.total,
+  sesi: o.sesi || "",
+});
+
+function pesanOrder(r) {
+  switch (r.error) {
+    case "pending":
+      return `You already have 3 unpaid orders with this WhatsApp number. Please pay or cancel one first via WhatsApp ${WA_TAMPIL}.`;
+    case "rate":
+      return "Too many orders right now. Please try again in a few minutes.";
+    case "harga":
+    case "produk":
+    case "kurir":
+      return "Prices or products have been updated. Please refresh this page and try again.";
+    case "alamat":
+      return "Please check your shipping address.";
+    case "wa_tidak_valid":
+      return "Invalid WhatsApp number.";
+    case "jaringan":
+    case "respons":
+      return `We couldn't confirm your order. Check your connection and press the button again; you won't be charged or ordered twice. Still stuck? WhatsApp ${WA_TAMPIL}.`;
+    default:
+      return `Something went wrong and your order wasn't placed. Please try again or WhatsApp ${WA_TAMPIL}.`;
   }
 }
 
 /* =====================================================================
-   STOK PRODUK (dari sheet "Stok" di Google Sheets, lewat Web App yang sama)
+   STOK PRODUK
    Peta stok: { "idProduk|ukuran": sisa }. Jika stok gagal dimuat atau
-   produk/ukuran belum diisi di sheet, dianggap tidak dibatasi.
+   produk/ukuran tidak dilacak, dianggap tidak dibatasi (server tetap memeriksa).
    ===================================================================== */
 const STOCK_LOW = 3; // tampilkan "Sisa N" bila sisa <= angka ini
 const stockKey = (id, size) => `${id}|${size}`;
 
 async function fetchStock() {
-  if (!ORDER_WEBHOOK_URL) return null;
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 8000);
   try {
-    const res = await fetch(`${ORDER_WEBHOOK_URL}?action=stok&t=${Date.now()}`, {
+    const res = await fetch(`${API_URL}?action=stok`, {
       signal: ctrl.signal,
     });
     const j = await res.json();
@@ -459,7 +312,7 @@ async function fetchStock() {
 }
 
 /* =====================================================================
-   AKUN PELANGGAN (daftar / masuk) — tersimpan di sheet "Akun" lewat Web App yang sama.
+   AKUN PELANGGAN (daftar / masuk) — tersimpan di database server toko.
    Password TIDAK dikirim polos: browser membuat hash PBKDF2 (150.000 putaran, salt = email)
    dan hanya hash itu yang dikirim; server menyimpannya lagi dalam bentuk hash ber-salt.
    ===================================================================== */
@@ -498,25 +351,7 @@ async function hashPassword(email, pass) {
     .join("");
 }
 
-async function apiAkun(action, data = {}) {
-  if (!ORDER_WEBHOOK_URL) return { ok: false, error: "nonaktif" };
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 20000);
-  try {
-    const res = await fetch(ORDER_WEBHOOK_URL, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ action, ...data }),
-      signal: ctrl.signal,
-    });
-    const j = await res.json();
-    return j && typeof j === "object" ? j : { ok: false, error: "respons" };
-  } catch (_) {
-    return { ok: false, error: "jaringan" };
-  } finally {
-    clearTimeout(timer);
-  }
-}
+const apiAkun = (action, data = {}) => api({ action, ...data });
 
 function pesanAkun(r) {
   switch (r && r.error) {
@@ -537,8 +372,6 @@ function pesanAkun(r) {
     case "jaringan":
     case "respons":
       return "Can't reach the server. Check your connection and try again.";
-    case "nonaktif":
-      return "Accounts are not available yet.";
     default:
       return "Something went wrong. Please try again.";
   }
@@ -550,8 +383,6 @@ function pesanAkun(r) {
      (tarif kurir tetap dicatat sebagai subsidi yang ditanggung INYATIGA).
    - Kode unik 1-99 ditambahkan ke total supaya mutasi rekening mudah dicocokkan.
    ===================================================================== */
-const FREE_ONGKIR_MIN = 560000;
-
 function acakKodeUnik() {
   try {
     const a = new Uint32Array(1);
@@ -562,52 +393,13 @@ function acakKodeUnik() {
   }
 }
 
-// diskon = potongan voucher dari subtotal produk. Gratis ongkir dinilai dari belanja SETELAH diskon.
-function hitungBiaya({ subtotal, diskon = 0, courier, kodeUnik }) {
-  const net = Math.max(0, subtotal - diskon);
-  const free = !!courier && net > FREE_ONGKIR_MIN;
-  const ongkir = courier ? (free ? 0 : courier.fee) : 0;
-  const subsidy = courier ? (free ? courier.base : courier.subsidy) : 0;
-  const kode = subtotal > 0 ? kodeUnik : 0;
-  return { free, net, ongkir, subsidy, kode, total: net + ongkir + kode };
-}
-
-// Cek voucher ke server (GET, hasilnya dibaca langsung)
-async function cekVoucherApi(kode, subtotal, wa) {
-  if (!ORDER_WEBHOOK_URL) return { ok: false, pesan: "Vouchers are not available yet." };
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 15000);
-  try {
-    const q = new URLSearchParams({
-      action: "voucher",
-      kode,
-      subtotal: String(subtotal),
-      wa: wa || "",
-      t: String(Date.now()),
-    });
-    const res = await fetch(`${ORDER_WEBHOOK_URL}?${q}`, { signal: ctrl.signal });
-    const j = await res.json();
-    return j && typeof j === "object"
-      ? j
-      : { ok: false, pesan: "The voucher can't be checked right now." };
-  } catch (_) {
-    return { ok: false, error: "jaringan", pesan: "Can't connect. Please try again." };
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
 
-// Generator nomor order unik format #INY-YYYYMMDD-XXX
-const generateOrderNumber = (prefix = "INY") => {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-  const randomDigits = Math.floor(100 + Math.random() * 900);
-  return `#${prefix}-${year}${month}${day}-${randomDigits}`;
-};
+// Cek voucher ke server
+async function cekVoucherApi(kode, subtotal, wa) {
+  const r = await api({ action: "voucher", kode, subtotal, wa: wa || "" }, 15000);
+  return r.pesan || r.ok ? r : { ...r, pesan: "Can't reach the server. Please try again." };
+}
 
 function Img({ p, big, src }) {
   const ratio = big ? "aspect-square" : "aspect-[4/5]";
@@ -945,6 +737,7 @@ function App() {
   const [copied, setCopied] = useState(false);
   const [stock, setStock] = useState(null);
   const [checking, setChecking] = useState(false);
+  const kunciOrder = useRef({});
 
   const refreshStock = async () => {
     const s = await fetchStock();
@@ -1144,27 +937,6 @@ function App() {
     setErrs(e);
     if (Object.keys(e).length) return;
 
-    // Cek stok terbaru tepat sebelum order dibuat
-    setChecking(true);
-    const fresh = await refreshStock();
-    setChecking(false);
-    if (fresh) {
-      const kurang = cart.filter((i) => {
-        const v = fresh[stockKey(i.id, i.size)];
-        return typeof v === "number" && i.qty > v;
-      });
-      if (kurang.length) {
-        const pesan = kurang
-          .map((i) => {
-            const v = fresh[stockKey(i.id, i.size)];
-            return `${i.name} (${i.size}): ${v <= 0 ? "sold out" : "only " + v}`;
-          })
-          .join("; ");
-        setErrs({ stok: `Stock has changed: ${pesan}. Please update your cart.` });
-        return;
-      }
-    }
-
     // Cek ulang voucher tepat sebelum order dibuat
     if (voucher) {
       setChecking(true);
@@ -1183,9 +955,7 @@ function App() {
       }
     }
 
-    const no = generateOrderNumber("INY");
     const newOrder = {
-      no,
       items: cart,
       subtotal,
       ongkir,
@@ -1214,8 +984,34 @@ function App() {
       beratGram: totalWeight,
       sesi: user ? sesi : "",
     };
-    setOrder(newOrder);
-    sendOrderToSheet(newOrder);
+    // Kunci yang sama dipakai saat mencoba lagi, jadi order tidak pernah tercatat dua kali
+    const isi = dataOrder(newOrder);
+    const sidik = JSON.stringify(isi);
+    if (kunciOrder.current.sidik !== sidik)
+      kunciOrder.current = { sidik, kunci: crypto.randomUUID() };
+    setChecking(true);
+    const r = await api({ ...isi, kunci: kunciOrder.current.kunci }, 30000);
+    setChecking(false);
+    if (!r.ok) {
+      if (r.error === "stok") {
+        setStock(r.stok);
+        const pesan = cart
+          .filter((i) => i.qty > (r.stok[stockKey(i.id, i.size)] ?? Infinity))
+          .map((i) => {
+            const v = r.stok[stockKey(i.id, i.size)];
+            return `${i.name} (${i.size}): ${v <= 0 ? "sold out" : "only " + v}`;
+          })
+          .join("; ");
+        setErrs({ stok: `Stock has changed: ${pesan}. Please update your cart.` });
+      } else if (r.error === "voucher") {
+        setVoucher(null);
+        setVMsg(`Voucher ${newOrder.voucher} removed: ${r.pesan}`);
+        setErrs({ voucher: "This voucher is no longer valid. Check the total and confirm again." });
+      } else setErrs({ stok: pesanOrder(r) });
+      return;
+    }
+    setOrder({ ...newOrder, no: r.no });
+    refreshStock();
     if (user && saveAddr && !isPickup && addressReady) {
       apiAkun("simpan_alamat", {
         sesi,
@@ -2872,7 +2668,7 @@ function App() {
                   className={`w-full mt-6 ${BTN_PRIMARY}`}
                 >
                   {checking
-                    ? "CHECKING…"
+                    ? "PLACING ORDER…"
                     : vBusy
                       ? "APPLYING VOUCHER…"
                       : "CONFIRM ORDER"}
