@@ -10,6 +10,28 @@
       ],
       "destination": "https://inyatiga-store.vercel.app/$1",
       "permanent": false
+    },
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "inyatiga-online.vercel.app"
+        }
+      ],
+      "destination": "https://inyatiga-store.vercel.app/$1",
+      "permanent": false
+    },
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "inyatiga-online-store.vercel.app"
+        }
+      ],
+      "destination": "https://inyatiga-store.vercel.app/$1",
+      "permanent": false
     }
   ],
   "rewrites": [
