@@ -618,6 +618,8 @@ function App() {
   const [aerr, setAerr] = useState("");
   const [ainfo, setAinfo] = useState("");
   const [abusy, setAbusy] = useState(false);
+  // Status "Kirim ulang link": null | {s: "kirim" | "terkirim" | "barusan"} | {s: "gagal", r}
+  const [verif, setVerif] = useState(null);
   const [saveAddr, setSaveAddr] = useState(true);
   const [kodeUnik, setKodeUnik] = useState(acakKodeUnik);
   const [vInput, setVInput] = useState("");
@@ -1122,6 +1124,7 @@ function App() {
     setAf({ nama: "", email: "", wa: "", pass: "", pass2: "", kode: "", promo: false });
     setAerr("");
     setAinfo("");
+    setVerif(null);
     setAkunMode("profil");
     if (checkout) {
       setAkunOpen(false); // sedang checkout: langsung kembali, data sudah terisi
@@ -1140,6 +1143,7 @@ function App() {
     if (sesi) apiAkun("keluar", { sesi });
     setUser(null);
     setSesi(null);
+    setVerif(null);
     lsSet(SESI_KEY, null);
     setForm((f) => ({ ...f, email: "" }));
     setAkunOpen(false);
@@ -1201,14 +1205,23 @@ function App() {
   };
 
   const kirimVerifikasi = async () => {
+    if (verif?.s === "kirim") return;
+    setVerif({ s: "kirim" });
     const r = await apiAkun("kirim_verifikasi", { sesi });
     if (r.ok && r.sudah) {
+      setVerif(null);
       setUser((u) => ({ ...u, verified: true }));
       flash(tr("Email already verified", "Email sudah terverifikasi"));
-    } else if (r.ok && r.terkirim) flash(tr("Verification link sent to your email", "Link verifikasi sudah dikirim ke emailmu"));
-    else if (r.ok) flash(tr("A link was just sent. Check your inbox/spam, or try again in 10 minutes.", "Link baru saja dikirim. Cek kotak masuk/spam, atau coba lagi 10 menit lagi."));
-    else flash(pesanAkun(r));
+    } else if (r.ok) setVerif({ s: r.terkirim ? "terkirim" : "barusan" });
+    else setVerif({ s: "gagal", r });
   };
+
+  // Server hanya mengirim satu link per 10 menit, jadi tombolnya muncul lagi setelah itu
+  useEffect(() => {
+    if (verif?.s !== "terkirim") return undefined;
+    const t = setTimeout(() => setVerif(null), 600000);
+    return () => clearTimeout(t);
+  }, [verif]);
 
   const togglePromo = async (v) => {
     setUser((u) => ({ ...u, promo: v }));
@@ -1712,9 +1725,26 @@ function App() {
                 {!user.verified && (
                   <div className="mt-2 text-xs border border-black bg-pink p-2">
                     {tr("Check your inbox (or spam folder) for the verification link.", "Cek kotak masuk (atau folder spam) untuk link verifikasi.")}{" "}
-                    <button onClick={kirimVerifikasi} className="underline font-bold">
-                      {tr("Resend link", "Kirim ulang link")}
-                    </button>
+                    {verif?.s !== "terkirim" && (
+                      <button
+                        onClick={kirimVerifikasi}
+                        disabled={verif?.s === "kirim"}
+                        className={`font-bold active:opacity-50 ${verif?.s === "kirim" ? "opacity-60" : "underline"}`}
+                      >
+                        {verif?.s === "kirim" ? tr("Sending…", "Mengirim…") : tr("Resend link", "Kirim ulang link")}
+                      </button>
+                    )}
+                    <div role="status">
+                      {verif && verif.s !== "kirim" && (
+                        <p className="mt-2 border-t border-black pt-2 font-bold">
+                          {verif.s === "terkirim"
+                            ? tr("✓ New link sent. You can request another one in 10 minutes.", "✓ Link baru sudah dikirim. Kamu bisa minta lagi 10 menit lagi.")
+                            : verif.s === "barusan"
+                            ? tr("Only one link can be sent every 10 minutes. Check your inbox/spam, or try again later.", "Link hanya bisa dikirim sekali tiap 10 menit. Cek kotak masuk/spam, atau coba lagi nanti.")
+                            : pesanAkun(verif.r)}
+                        </p>
+                      )}
+                    </div>
                   </div>
                 )}
                 <div className="text-sm text-neutral-600">{user.wa}</div>
