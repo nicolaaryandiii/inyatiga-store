@@ -1,25 +1,28 @@
+const warna = (n) => `rgb(var(--${n}) / <alpha-value>)`;
+
 // Brand INYATIGA "Black Orchid". black, white, dan neutral ditimpa supaya semua kelas
-// yang sudah ada ikut palet. Putih murni (mis. latar QRIS) ditulis bg-[#fff].
+// yang sudah ada ikut palet. Nilainya di src/index.css; di dalam .gelap hitam dan putih bertukar.
+// Putih murni (mis. latar QRIS) ditulis bg-[#fff].
 export default {
   content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"],
   theme: {
     extend: {
       colors: {
-        black: "#17111C", // Hitam Anggrek
-        white: "#F8EFF4", // Putih Kelopak
+        black: warna("black"), // Hitam Anggrek (teks)
+        white: warna("white"), // Putih Kelopak (latar)
         ungu: "#50116D", // Ungu Kelopak
-        magenta: { DEFAULT: "#C433CB", tua: "#A313AE" }, // Magenta Lidah; tua untuk teks kecil di latar terang
+        magenta: { DEFAULT: "#C433CB", tua: warna("aksen") }, // Magenta Lidah; tua untuk teks kecil di latar terang
         pink: "#ED9FCE", // Pink Bunga
         neutral: {
-          50: "#F2E6ED",
-          100: "#EBDDE6",
-          200: "#DFCDD9",
-          300: "#CBB5C5",
-          400: "#96809A",
-          500: "#6F5B76",
-          600: "#5A4762",
-          700: "#46354E",
-          800: "#33263A",
+          50: warna("n50"),
+          100: warna("n100"),
+          200: warna("n200"),
+          300: warna("n300"),
+          400: warna("n400"),
+          500: warna("n500"),
+          600: warna("n600"),
+          700: warna("n700"),
+          800: warna("n800"),
         },
       },
       fontFamily: {

@@ -366,7 +366,7 @@ function Img({ p, big, src }) {
   const url = src || p.img || (p.images && p.images[0]);
   if (url) {
     return (
-      <div className={`relative w-full ${ratio} overflow-hidden bg-white`}>
+      <div className={`kotak-produk relative w-full ${ratio} overflow-hidden`}>
         <img
           src={url}
           alt={p.name || "INYATIGA"}
@@ -379,16 +379,16 @@ function Img({ p, big, src }) {
   // Placeholder sampai foto produk tersedia
   return (
     <div
-      className={`relative w-full ${ratio} flex items-center justify-center bg-neutral-50 overflow-hidden`}
+      className={`relative w-full ${ratio} flex items-center justify-center kotak-produk overflow-hidden`}
     >
       <img
-        src="/logo-inya.svg"
+        src="/logo-inya-gelap.svg"
         alt=""
         aria-hidden="true"
-        className="w-2/3 opacity-[0.12] grayscale"
+        className="w-2/3 opacity-30 grayscale"
       />
       {big && (
-        <span className="absolute bottom-3 left-3 font-mono text-[10px] tracking-widest text-neutral-400">
+        <span className="absolute bottom-3 left-3 font-mono text-[10px] tracking-widest text-pink">
           PHOTO COMING SOON
         </span>
       )}
@@ -435,18 +435,18 @@ function Galeri({ p }) {
             <button
               onClick={() => ke(i - 1)}
               aria-label="Previous photo"
-              className="hidden md:flex absolute left-2 top-1/2 -translate-y-1/2 w-10 h-10 items-center justify-center text-2xl hover:text-magenta-tua"
+              className="hidden md:flex absolute left-2 top-1/2 -translate-y-1/2 w-10 h-10 items-center justify-center text-2xl text-[#F8EFF4] hover:text-pink"
             >
               ‹
             </button>
             <button
               onClick={() => ke(i + 1)}
               aria-label="Next photo"
-              className="hidden md:flex absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 items-center justify-center text-2xl hover:text-magenta-tua"
+              className="hidden md:flex absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 items-center justify-center text-2xl text-[#F8EFF4] hover:text-pink"
             >
               ›
             </button>
-            <div className="absolute bottom-3 right-3 font-mono text-[11px] tracking-widest text-neutral-500">
+            <div className="absolute bottom-3 right-3 font-mono text-[11px] tracking-widest text-pink">
               {i + 1} / {imgs.length}
             </div>
           </>
@@ -1365,7 +1365,7 @@ function App() {
             className="absolute inset-0 w-full h-full object-cover opacity-0 transition-opacity duration-300 group-hover:opacity-100"
           />
         )}
-        <span className={`absolute top-3 left-3 font-mono text-[10px] md:text-[11px] tracking-widest text-neutral-400 uppercase transition-opacity ${p.hover ? "group-hover:opacity-0" : ""}`}>
+        <span className={`absolute top-3 left-3 font-mono text-[10px] md:text-[11px] tracking-widest text-pink uppercase transition-opacity ${p.hover ? "group-hover:opacity-0" : ""}`}>
           {p.cat}
         </span>
         {allOut(p) && (
@@ -1383,7 +1383,8 @@ function App() {
 
   return (
     <div className="min-h-screen bg-white text-black font-sans">
-      <div className="bg-ungu text-white text-[10px] md:text-[11px] font-bold tracking-[0.2em] text-center px-4 py-2 uppercase">
+      <div className="gelap min-h-screen bg-white text-black">
+      <div className="bg-ungu text-[#F8EFF4] text-[10px] md:text-[11px] font-bold tracking-[0.2em] text-center px-4 py-2 uppercase">
         Free shipping across Indonesia on orders over {rp(toko.gratisMin)}
       </div>
       <header
@@ -1401,7 +1402,7 @@ function App() {
             aria-label="INYATIGA, go to home"
           >
             <img
-              src="/logo-inya.svg"
+              src="/logo-inya-gelap.svg"
               alt="INYA"
               width="1339"
               height="191"
@@ -1658,7 +1659,7 @@ function App() {
             ))}
           </div>
         </section>
-        <div className="bg-black text-white">
+        <div className="bg-ungu text-[#F8EFF4]">
           <div className="max-w-7xl mx-auto px-4 md:px-8 py-6 flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs">
             <div className="flex items-center gap-3">
               <img src="/logo-inya-gelap.svg" alt="INYA" width="1339" height="191" className="h-[22px] w-auto" />
@@ -1678,6 +1679,7 @@ function App() {
           </div>
         </div>
       </footer>
+      </div>
 
       {/* Cart drawer */}
       {cartOpen && (

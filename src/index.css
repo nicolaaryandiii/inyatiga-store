@@ -8,8 +8,14 @@
 @tailwind utilities;
 
 @layer base {
+  :root { --black: 23 17 28; --white: 248 239 244; --aksen: 163 19 174; --n50: 242 230 237; --n100: 235 221 230; --n200: 223 205 217; --n300: 203 181 197; --n400: 150 128 154; --n500: 111 91 118; --n600: 90 71 98; --n700: 70 53 78; --n800: 51 38 58; }
+  /* Halaman toko berlatar hitam; cart, checkout, dan akun tetap terang */
+  .gelap { --black: 248 239 244; --white: 23 17 28; --aksen: 237 159 206; --n50: 34 26 41; --n100: 44 34 53; --n200: 58 44 69; --n300: 94 74 106; --n400: 154 134 163; --n500: 185 165 190; --n600: 205 188 207; --n700: 221 207 221; --n800: 234 223 232; color-scheme: dark; }
   body { background: #f8eff4; color: #17111c; }
   input, textarea, select { accent-color: #a313ae; }
   input::placeholder, textarea::placeholder { color: #6f5b76; }
   ::selection { background: #ed9fce; color: #17111c; }
 }
+
+/* Kotak di belakang foto produk, supaya produk hitam tetap terlihat di latar hitam */
+.kotak-produk { background: radial-gradient(circle at 50% 45%, #a448cc, #5a1579 80%); }
