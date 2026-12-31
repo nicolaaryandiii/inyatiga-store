@@ -17,5 +17,9 @@
   ::selection { background: #ed9fce; color: #17111c; }
 }
 
-/* Kotak di belakang foto produk, supaya produk hitam tetap terlihat di latar hitam */
-.kotak-produk { background: radial-gradient(circle at 50% 45%, #a448cc, #5a1579 80%); }
+/* Cahaya seperti senter dari balik produk, supaya produk hitam terlihat di latar hitam.
+   Cahayanya habis sebelum tepi, jadi tidak ada bentuk kotak. Hanya di halaman gelap. */
+.gelap .cahaya-produk {
+  background: radial-gradient(closest-side at 50% 47%, #fbe3f3 0%, #f4bfe0 28%, #dd7bdb 48%, rgb(176 38 188 / 0.72) 65%, rgb(80 17 109 / 0.5) 81%, rgb(80 17 109 / 0.16) 92%, rgb(80 17 109 / 0) 100%);
+}
+.gelap .foto-lepas-latar { padding: 8%; filter: drop-shadow(0 0 10px rgb(248 239 244 / 0.35)); }

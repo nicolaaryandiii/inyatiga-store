@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect, useRef } from "react";
 import { buildDynamicQris, qrSvg } from "./qris.js";
-import Pembuka, { SLUG_PEMBUKA } from "./Pembuka.jsx";
+import Pembuka from "./Pembuka.jsx";
 import { PACKING_GRAM, PICKUP_OPTION, getShippingOptions, hitungBiaya } from "./katalog.js";
 import { sambutCart, tenang, terbangKeCart } from "./keCart.js";
 import { BarisCart, FotoBaris, KendaliJumlah, LAMA_PERGI } from "./BarisCart.jsx";
@@ -366,12 +366,13 @@ function Img({ p, big, src }) {
   const url = src || p.img || (p.images && p.images[0]);
   if (url) {
     return (
-      <div className={`kotak-produk relative w-full ${ratio} overflow-hidden`}>
+      <div className={`cahaya-produk relative w-full ${ratio} overflow-hidden`}>
         <img
           src={url}
           alt={p.name || "INYATIGA"}
           loading="lazy"
-          className="w-full h-full object-contain"
+          // Foto JPG tidak tembus pandang, jadi tampil penuh tanpa cahaya di belakangnya
+          className={`w-full h-full object-contain ${/\.jpe?g($|\?)/i.test(url) ? "" : "foto-lepas-latar"}`}
         />
       </div>
     );
@@ -379,7 +380,7 @@ function Img({ p, big, src }) {
   // Placeholder sampai foto produk tersedia
   return (
     <div
-      className={`relative w-full ${ratio} flex items-center justify-center kotak-produk overflow-hidden`}
+      className={`relative w-full ${ratio} flex items-center justify-center cahaya-produk overflow-hidden`}
     >
       <img
         src="/logo-inya-gelap.svg"
@@ -1342,7 +1343,6 @@ function App() {
     ));
   // Pembuka hanya di beranda "All"; halaman kategori langsung ke katalog
   const pembuka = route.page === "home" && cat === "All";
-  const topi = (katalog && produkTampil.find((p) => p.slug === SLUG_PEMBUKA)) || null;
   const JudulKatalog = pembuka ? "h2" : "h1";
   const kartuProduk = (p) => (
     <a
@@ -1443,18 +1443,10 @@ function App() {
         </nav>
       </header>
 
-      {pembuka && (
-        <Pembuka
-          p={topi}
-          siap={!!katalog}
-          harga={topi && rp(topi.price)}
-          habis={!!topi && allOut(topi)}
-          bukaProduk={bukaProduk}
-        />
-      )}
+      {pembuka && <Pembuka />}
 
       {route.page === "home" && (
-        <main id="katalog" className="max-w-7xl mx-auto px-4 md:px-8 pt-8 md:pt-12 pb-20">
+        <main id="katalog" className="scroll-mt-24 md:scroll-mt-20 max-w-7xl mx-auto px-4 md:px-8 pt-8 md:pt-12 pb-20">
           <JudulKatalog className="font-judul text-2xl md:text-4xl leading-tight mb-8">
             {cat === "All" ? "All Products" : cat}{" "}
             {katalog && <span className="text-magenta">{list.length}</span>}

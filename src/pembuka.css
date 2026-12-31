@@ -1,30 +1,17 @@
-/* 146px = bar ongkir (dua baris di HP) + header, supaya bar beli utuh di layar pertama */
+/* 146px = bar ongkir (dua baris di HP) + header, supaya tombol utuh di layar pertama */
 .pembuka { position: relative; display: flex; flex-direction: column; height: calc(100svh - 146px); min-height: 500px; max-height: 980px; overflow: hidden; background: #17111c; color: #f8eff4; }
 .pembuka-taman { position: relative; flex: 1; min-height: 0; }
 .pembuka-taman canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; touch-action: pan-y; }
 .pembuka-jeda { position: absolute; left: 6px; top: 6px; width: 48px; height: 48px; display: grid; place-items: center; }
 .pembuka-jeda svg { width: 20px; height: 20px; fill: currentColor; }
-.pembuka-kata { padding: 14px 16px 34px; }
-.pembuka-kata h1, .pembuka-beli b { font-family: "Bowlby One", ui-sans-serif, system-ui, sans-serif; font-weight: 400; }
+.pembuka-kata { padding: 14px 16px 24px; }
+.pembuka-kata h1 { font-family: "Bowlby One", ui-sans-serif, system-ui, sans-serif; font-weight: 400; }
 .pembuka-kata h1 { font-size: clamp(25px, 6.9vw, 44px); line-height: 1.08; text-wrap: balance; }
 .pembuka-kata p { color: #ed9fce; margin-top: 8px; font-size: 15px; }
-.pembuka-beli { position: relative; display: flex; align-items: center; gap: 14px; min-height: 84px; padding: 12px 16px 12px 126px; background: #ed9fce; color: #17111c; }
-.pembuka-beli img { position: absolute; left: 10px; bottom: 10px; width: 106px; height: auto; padding: 8px 7px; background: radial-gradient(circle at 50% 45%, #a448cc, #5a1579 80%); transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.pembuka-beli b { display: block; font-size: 19px; line-height: 1.1; }
-.pembuka-beli span { font-size: 15px; }
-.pembuka-beli i { margin-left: auto; flex: none; padding: 13px 15px; background: #c433cb; color: #fff; font-style: normal; font-weight: 700; white-space: nowrap; }
-.pembuka-beli:hover img { transform: translateY(-6px) rotate(-3deg); }
-.pembuka-beli:hover i { background: #50116d; }
-.pembuka-tanpa-foto { padding-left: 16px !important; }
+.pembuka-tombol { display: inline-block; margin-top: 18px; padding: 15px 28px; background: #c433cb; color: #fff; font-size: 17px; font-weight: 700; transition: background-color 0.2s; }
+.pembuka-tombol:hover { background: #50116d; }
 .pembuka :focus-visible { outline: 3px solid #ed9fce; outline-offset: 3px; }
-.pembuka-beli:focus-visible { outline-color: #17111c; outline-offset: -5px; }
 
-@media (max-width: 379px) {
-  .pembuka-beli { padding-left: 112px; gap: 8px; }
-  .pembuka-beli img { width: 94px; }
-  .pembuka-beli b { font-size: 17px; }
-  .pembuka-beli i { padding: 12px 11px; }
-}
 @media (min-width: 500px) {
   .pembuka { height: calc(100svh - 131px); }
 }
@@ -35,13 +22,6 @@
   .pembuka { height: calc(100svh - 114px); min-height: 560px; }
   .pembuka-kata { position: absolute; left: 0; top: 0; padding: 40px 32px; max-width: min(36vw, 520px); pointer-events: none; }
   .pembuka-kata h1 { font-size: clamp(32px, 3.5vw, 54px); }
+  .pembuka-tombol { margin-top: 28px; padding: 18px 34px; font-size: 18px; pointer-events: auto; }
   .pembuka-jeda { left: auto; right: 22px; top: 18px; }
-  .pembuka-beli { min-height: 96px; padding: 12px 32px 12px 256px; }
-  .pembuka-beli img { left: 52px; width: 176px; bottom: 14px; padding: 14px 12px; }
-  .pembuka-beli b { font-size: 28px; }
-  .pembuka-beli span { font-size: 17px; }
-  .pembuka-beli i { font-size: 18px; padding: 16px 26px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .pembuka-beli img { transition: none; }
 }
