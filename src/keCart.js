@@ -40,12 +40,12 @@ function titikAwal({ gambar, galeri, tombol, atas }) {
       y1 = Math.min(g.bottom, window.innerHeight);
     const tampak = y1 - y0;
     if (tampak >= g.height * 0.45) {
-      // Foto yang sama sedang tampil utuh: salinannya lepas persis dari tempatnya
+      // Foto yang sama sedang tampil dan tidak tertutup header: salinannya lepas persis dari tempatnya
       const sama = [...galeri.querySelectorAll("img")].some((el) => {
         const r = el.getBoundingClientRect();
         return el.getAttribute("src") === gambar && Math.abs(r.left - g.left) < 4;
       });
-      if (sama && tampak > g.height - 2)
+      if (sama && g.top > atas - 12)
         return { x: g.left + g.width / 2, y: g.top + g.height / 2, sisi: g.width, muncul: false };
       return { x: g.left + g.width / 2, y: (y0 + y1) / 2, sisi: Math.min(tampak, g.width) * 0.75, muncul: true };
     }
