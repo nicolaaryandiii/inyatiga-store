@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect, useRef } from "react";
 import { buildDynamicQris, qrSvg } from "./qris.js";
 import Pembuka, { SLUG_PEMBUKA } from "./Pembuka.jsx";
 import { PACKING_GRAM, PICKUP_OPTION, getShippingOptions, hitungBiaya } from "./katalog.js";
+import { sambutCart, terbangKeCart } from "./keCart.js";
 import { API_URL, KATALOG_AWAL, katalogTersimpan, muatKatalog } from "./toko.js";
 
 const rp = (n) => "Rp" + n.toLocaleString("id-ID");
@@ -412,7 +413,7 @@ function Galeri({ p }) {
   };
   return (
     <div>
-      <div className="relative">
+      <div className="relative" data-galeri>
         <div
           ref={ref}
           onScroll={(e) => {
@@ -867,7 +868,30 @@ function App() {
     setTimeout(() => setToast(""), 1800);
   };
 
-  const add = (p) => {
+  // Foto yang masih melayang ke cart: angka di header baru naik saat fotonya sampai
+  const [melayang, setMelayang] = useState(0);
+  const ikonCartRef = useRef(null);
+  const animasiCart = (p, tombol) => {
+    try {
+      const ikon = ikonCartRef.current;
+      const terbang = terbangKeCart({
+        gambar: p.img || (p.images && p.images[0]),
+        galeri: document.querySelector("[data-galeri]"),
+        tombol,
+        ikon,
+        tiba: () => {
+          setMelayang((n) => Math.max(0, n - 1));
+          sambutCart(ikonCartRef.current);
+        },
+      });
+      if (terbang) setMelayang((n) => n + 1);
+      else sambutCart(ikon);
+    } catch (_) {
+      /* animasi gagal: barang tetap sudah masuk cart */
+    }
+  };
+
+  const add = (p, tombol) => {
     const size = sizeOf(p),
       key = p.id + "-" + size;
     const sisa = left(p.id, size);
@@ -880,6 +904,7 @@ function App() {
         : [...c, { key, id: p.id, size, qty: 1 }]
     );
     flash("Added to cart");
+    animasiCart(p, tombol);
   };
 
   const chg = (key, d) => {
@@ -1284,7 +1309,7 @@ function App() {
     </svg>
   );
   const ikonCart = (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+    <svg ref={ikonCartRef} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
       <path d="M6 7h12l-1 13H7L6 7z" />
       <path d="M9 7a3 3 0 016 0" />
     </svg>
@@ -1395,7 +1420,7 @@ function App() {
             >
               {ikonCart}
               <span>
-                <span className="hidden sm:inline">Cart </span>({count})
+                <span className="hidden sm:inline">Cart </span>({Math.max(0, count - melayang)})
               </span>
             </button>
           </div>
@@ -1490,7 +1515,7 @@ function App() {
                 </div>
                 <StockNote sisa={left(produk.id, sizeOf(produk))} habis={allOut(produk)} />
                 <Btn
-                  onClick={() => add(produk)}
+                  onClick={(e) => add(produk, e.currentTarget)}
                   disabled={allOut(produk)}
                   className={`w-full mt-6 py-4 uppercase tracking-[0.2em] ${BTN_PRIMARY}`}
                 >
