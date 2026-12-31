@@ -1,25 +1,24 @@
 import { useEffect, useRef, useState } from "react";
 import "./pembuka.css";
 
-// Pembuka beranda: anggrek hitam Kalimantan mekar dari huruf ASCII di balik
-// logo I★N★Y★A, dengan jalan langsung ke topi ROAD & TRAIL.
+// Pembuka beranda: anggrek hitam Kalimantan mekar dari huruf ASCII, logo
+// I★N★Y★A kecil di dekat tulisan, dan jalan langsung ke topi ROAD & TRAIL.
 export const SLUG_PEMBUKA = "six-panel-nylon-crinkle-cap-road-trail";
 const tenang = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 let pernahMekar = false; // animasi mekar cukup sekali per kunjungan; ketuk bunga untuk mengulang
 
-// Logo INYA (1339 x 191 satuan) selalu utuh di depan. Huruf Y jadi vasnya:
-// anggrek utama duduk di lekuk Y (tengahnya di 777), tanaman lain di balik tepi atas logo.
+// Bunga mengisi seluruh tinggi pembuka: daun terpotong tepi bawah, kuncup hampir menyentuh tepi atas.
+// Di laptop tulisan ada di kiri, jadi tanaman digeser ke kanan.
 const kecil = (W) => W < 800;
-const logo = (W, H) => {
-  const sisi = kecil(W) ? 16 : 32, lebar = W - sisi * 2, tinggi = (lebar * 191) / 1339;
-  return { tinggi, atas: H - (kecil(W) ? 0 : 20) - tinggi, tengahY: sisi + (lebar * 777) / 1339 };
-};
 const tata = (W, H) => {
-  const l = logo(W, H), dasar = l.atas + l.tinggi * 0.36; // dasar lekuk Y
-  const sk = Math.min((W - l.tengahY) / 1.44, dasar / 2.36);
-  return { cx: l.tengahY, cy: dasar + sk * 0.6, sk, daun: false };
+  if (kecil(W)) {
+    const sk = Math.min(W / 2.62, H / 2.2);
+    return { cx: W / 2, cy: H + sk * 0.56, sk };
+  }
+  const cx = W * 0.66, tulisan = Math.min(W * 0.36, 520);
+  const sk = Math.min(H / 2.3, (cx - tulisan) / 1.4, (W - cx) / 1.42);
+  return { cx, cy: H + sk * 0.5, sk };
 };
-const potong = (W, H) => logo(W, H).atas + 2; // tangkai berhenti di tepi atas logo
 
 // p: produk topi dari katalog (null bila katalog belum termuat atau topinya tidak dijual)
 export default function Pembuka({ p, siap, harga, habis, bukaProduk }) {
@@ -34,7 +33,7 @@ export default function Pembuka({ p, siap, harga, habis, bukaProduk }) {
     import("./anggrek.js")
       .then(({ mulaiAnggrek }) => {
         if (batal || !kanvas.current) return;
-        const b = mulaiAnggrek(kanvas.current, { tema: "putih", diam: tenang(), mekar: pernahMekar, tata, potong });
+        const b = mulaiAnggrek(kanvas.current, { tema: "putih", diam: tenang(), mekar: pernahMekar, tata });
         pernahMekar = true;
         bunga.current = b;
         setBergerak(b.bergerak);
@@ -72,7 +71,6 @@ export default function Pembuka({ p, siap, harga, habis, bukaProduk }) {
           role="img"
           aria-label="A black orchid of Kalimantan blooming, drawn with the letters of INYA"
         />
-        <img className="pembuka-logo" src="/pembuka/logo-inya-tepi.svg" alt="" />
         {bergerak && (
           <button className="pembuka-jeda" onClick={jeda} aria-label={diam ? "Play the flower" : "Pause the flower"}>
             <svg viewBox="0 0 20 20" aria-hidden="true">
@@ -82,6 +80,7 @@ export default function Pembuka({ p, siap, harga, habis, bukaProduk }) {
         )}
       </div>
       <div className="pembuka-kata">
+        <img className="pembuka-logo" src="/logo-inya.svg" width="1339" height="191" alt="" />
         <h1>Crafted gear for outdoor lives.</h1>
         <p>From Borneo, home of the black orchid.</p>
       </div>
