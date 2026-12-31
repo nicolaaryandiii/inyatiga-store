@@ -1,0 +1,35 @@
+/* Gerakan di dalam cart: baris muncul saat dibuka, foto lepas saat jumlah dikurangi, baris hilang saat dihapus */
+.baris-cart { display: grid; grid-template-rows: 1fr; }
+.baris-cart > div { min-width: 0; min-height: 0; }
+
+.cart-latar { animation: cart-latar 0.25s ease-out; }
+.cart-muncul { animation: cart-muncul 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+
+.foto-lepas { position: absolute; inset: 0; z-index: 1; pointer-events: none; animation: foto-jatuh 0.46s linear both; }
+.angka-turun { display: inline-block; animation: angka-turun 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.angka-naik { display: inline-block; animation: angka-naik 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.tanya-hapus { animation: tanya-hapus 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+/* Barang dihapus: fotonya jatuh, tulisannya memudar, lalu barisnya menutup */
+.baris-pergi { pointer-events: none; animation: baris-tutup 0.24s cubic-bezier(0.4, 0, 0.2, 1) 0.32s both; }
+.baris-pergi .foto-baris { z-index: 1; animation: foto-jatuh 0.46s linear both; }
+.baris-pergi .isi-baris { animation: isi-pudar 0.26s ease-out both; }
+
+@keyframes cart-latar { from { opacity: 0; } }
+@keyframes cart-muncul { from { opacity: 0; transform: translateX(36px); } }
+@keyframes foto-jatuh {
+  0% { transform: none; opacity: 1; animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
+  30% { transform: translate(16px, -12px) rotate(9deg) scale(0.94); opacity: 1; animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
+  100% { transform: translate(44px, 76px) rotate(38deg) scale(0.6); opacity: 0; }
+}
+@keyframes isi-pudar { to { opacity: 0; } }
+@keyframes baris-tutup { from { grid-template-rows: 1fr; } to { grid-template-rows: 0fr; } }
+@keyframes angka-turun { from { opacity: 0; transform: translateY(-10px); } }
+@keyframes angka-naik { from { opacity: 0; transform: translateY(10px); } }
+@keyframes tanya-hapus { from { opacity: 0; transform: translateY(-6px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .cart-latar, .cart-muncul, .angka-turun, .angka-naik, .tanya-hapus,
+  .baris-pergi, .baris-pergi .foto-baris, .baris-pergi .isi-baris { animation: none; }
+  .foto-lepas { display: none; }
+}

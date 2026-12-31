@@ -2,7 +2,8 @@ import { useState, useMemo, useEffect, useRef } from "react";
 import { buildDynamicQris, qrSvg } from "./qris.js";
 import Pembuka, { SLUG_PEMBUKA } from "./Pembuka.jsx";
 import { PACKING_GRAM, PICKUP_OPTION, getShippingOptions, hitungBiaya } from "./katalog.js";
-import { sambutCart, terbangKeCart } from "./keCart.js";
+import { sambutCart, tenang, terbangKeCart } from "./keCart.js";
+import { BarisCart, FotoBaris, KendaliJumlah, LAMA_PERGI } from "./BarisCart.jsx";
 import { API_URL, KATALOG_AWAL, katalogTersimpan, muatKatalog } from "./toko.js";
 
 const rp = (n) => "Rp" + n.toLocaleString("id-ID");
@@ -920,7 +921,17 @@ function App() {
     );
   };
 
-  const del = (key) => setCart((c) => c.filter((i) => i.key !== key));
+  // Barang langsung keluar dari cart; barisnya hanya tertinggal sebentar untuk animasi hilang
+  const [pergi, setPergi] = useState([]);
+  const del = (key) => {
+    const idx = cart.findIndex((i) => i.key === key);
+    setCart((c) => c.filter((i) => i.key !== key));
+    if (idx < 0 || tenang()) return;
+    setPergi((l) => [...l.filter((i) => i.key !== key), { ...cart[idx], idx, pergi: true }]);
+    setTimeout(() => setPergi((l) => l.filter((i) => i.key !== key)), LAMA_PERGI);
+  };
+  const barisCart = [...cart];
+  for (const i of pergi) if (!cart.some((x) => x.key === i.key)) barisCart.splice(i.idx, 0, i);
 
   const copy = async () => {
     try {
@@ -1670,7 +1681,7 @@ function App() {
       {/* Cart drawer */}
       {cartOpen && (
         <div
-          className="fixed inset-0 z-40 bg-black/50"
+          className="cart-latar fixed inset-0 z-40 bg-black/50"
           onClick={() => setCartOpen(false)}
         />
       )}
@@ -1689,20 +1700,20 @@ function App() {
             ×
           </button>
         </div>
-        <div className="flex-1 overflow-auto p-4 space-y-4">
-          {cart.length === 0 && (
-            <p className="text-sm text-neutral-500 text-center mt-16">
+        <div className="flex-1 overflow-auto overflow-x-hidden p-4">
+          {barisCart.length === 0 && (
+            <p className="text-sm text-neutral-500 text-center mt-16 cart-latar">
               Your cart is empty.
             </p>
           )}
-          {cart.map((i) => (
-            <div key={i.key} className="flex gap-3">
+          {barisCart.map((i, n) => (
+            <BarisCart key={i.key} pergi={i.pergi} muncul={cartOpen} urutan={n} className="flex gap-3 pb-4">
               <div className="w-20 shrink-0">
-                <Img
-                  p={{ name: i.name, cat: i.cat, img: i.img }}
-                />
+                <FotoBaris gambar={i.img} qty={i.qty}>
+                  <Img p={{ name: i.name, cat: i.cat, img: i.img }} />
+                </FotoBaris>
               </div>
-              <div className="flex-1 min-w-0">
+              <div className="isi-baris flex-1 min-w-0">
                 <button
                   onClick={() => {
                     const p = produkTampil.find((x) => x.id === i.id);
@@ -1723,32 +1734,16 @@ function App() {
                       : `Only ${left(i.id, i.size)} left. Reduce the quantity.`}
                   </div>
                 )}
-                <div className="flex items-center justify-between mt-2">
-                  <div className="flex items-center border border-neutral-400">
-                    <button
-                      onClick={() => chg(i.key, -1)}
-                      className="w-8 h-8 font-bold"
-                    >
-                      −
-                    </button>
-                    <span className="w-8 text-center text-sm">{i.qty}</span>
-                    <button
-                      onClick={() => chg(i.key, 1)}
-                      disabled={i.qty >= left(i.id, i.size)}
-                      className="w-8 h-8 font-bold disabled:opacity-30"
-                    >
-                      +
-                    </button>
-                  </div>
-                  <button
-                    onClick={() => del(i.key)}
-                    className="text-xs underline text-neutral-600"
-                  >
-                    Remove
-                  </button>
-                </div>
+                <KendaliJumlah
+                  nama={i.name}
+                  qty={i.qty}
+                  sisa={left(i.id, i.size)}
+                  ubah={(n) => chg(i.key, n)}
+                  hapus={() => del(i.key)}
+                  aktif={cartOpen}
+                />
               </div>
-            </div>
+            </BarisCart>
           ))}
         </div>
         <div
@@ -2181,7 +2176,7 @@ function App() {
                   YOUR ORDER ({count})
                 </h3>
                 <div className="border border-neutral-300 bg-white divide-y divide-neutral-200">
-                  {cart.length === 0 && (
+                  {barisCart.length === 0 && (
                     <div className="p-4 text-sm text-neutral-500 text-center">
                       Your cart is empty.{" "}
                       <button onClick={closeAll} className="underline font-bold">
@@ -2189,14 +2184,14 @@ function App() {
                       </button>
                     </div>
                   )}
-                  {cart.map((i) => (
-                    <div key={i.key} className="flex gap-3 p-3">
+                  {barisCart.map((i) => (
+                    <BarisCart key={i.key} pergi={i.pergi} className="flex gap-3 p-3">
                       <div className="w-16 shrink-0">
-                        <Img
-                          p={{ name: i.name, cat: i.cat, img: i.img }}
-                        />
+                        <FotoBaris gambar={i.img} qty={i.qty}>
+                          <Img p={{ name: i.name, cat: i.cat, img: i.img }} />
+                        </FotoBaris>
                       </div>
-                      <div className="flex-1 min-w-0">
+                      <div className="isi-baris flex-1 min-w-0">
                         <div className="text-sm font-bold leading-snug">{i.name}</div>
                         <div className="text-xs text-neutral-500 mt-0.5">
                           Size: {i.size} · {rp(i.price)}
@@ -2208,37 +2203,19 @@ function App() {
                               : `Only ${left(i.id, i.size)} left. Reduce the quantity.`}
                           </div>
                         )}
-                        <div className="flex items-center justify-between mt-2">
-                          <div className="flex items-center border border-neutral-400">
-                            <button
-                              onClick={() => chg(i.key, -1)}
-                              className="w-8 h-8 font-bold"
-                              aria-label="Decrease"
-                            >
-                              −
-                            </button>
-                            <span className="w-8 text-center text-sm">{i.qty}</span>
-                            <button
-                              onClick={() => chg(i.key, 1)}
-                              disabled={i.qty >= left(i.id, i.size)}
-                              className="w-8 h-8 font-bold disabled:opacity-30"
-                              aria-label="Increase"
-                            >
-                              +
-                            </button>
-                          </div>
-                          <button
-                            onClick={() => del(i.key)}
-                            className="text-xs underline text-neutral-600"
-                          >
-                            Remove
-                          </button>
-                        </div>
+                        <KendaliJumlah
+                          nama={i.name}
+                          qty={i.qty}
+                          sisa={left(i.id, i.size)}
+                          ubah={(n) => chg(i.key, n)}
+                          hapus={() => del(i.key)}
+                          aktif={checkout}
+                        />
                       </div>
-                      <div className="text-sm font-bold whitespace-nowrap">
+                      <div className="isi-baris text-sm font-bold whitespace-nowrap">
                         {rp(i.price * i.qty)}
                       </div>
-                    </div>
+                    </BarisCart>
                   ))}
                 </div>
 

@@ -9,7 +9,7 @@ let melayang = 0;
 
 const campur = (a, b, t) => a + (b - a) * t;
 const halus = (t) => (t < 0.5 ? 2 * t * t : 1 - (1 - t) * (1 - t) * 2);
-const tenang = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+export const tenang = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // Ikon tas terisi warna sebentar lalu kembali. Dengan "kurangi gerakan", hanya warnanya yang berubah.
 export function sambutCart(ikon) {
