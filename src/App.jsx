@@ -1651,7 +1651,7 @@ function App() {
             ))}
           </div>
         </section>
-        <div className="bg-ungu text-[#F8EFF4]">
+        <div className="border-t border-neutral-200">
           <div className="max-w-7xl mx-auto px-4 md:px-8 py-6 flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs">
             <div className="flex items-center gap-3">
               <img src="/logo-inya-gelap.svg" alt="INYA" width="1339" height="191" className="h-[22px] w-auto" />
