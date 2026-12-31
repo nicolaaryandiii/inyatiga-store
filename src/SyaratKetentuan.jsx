@@ -1,16 +1,19 @@
 import { useEffect, useState } from "react";
 import { WA_TAMPIL, waHref } from "./App.jsx";
+import PilihBahasa from "./PilihBahasa.jsx";
+import { tr, useBahasa } from "./bahasa.js";
+import { bagianId } from "./ketentuanId.js";
 import { KATALOG_AWAL, katalogTersimpan, muatKatalog } from "./toko.js";
 
 /* =====================================================================
-   INYATIGA TERMS & CONDITIONS (English)
+   INYATIGA TERMS & CONDITIONS (English; versi Indonesia ada di ketentuanId.js)
    Based on the structure of Midtrans "Terms & Conditions Template #1: Retail",
    adapted to the rules that apply on this website.
    Update OWNER / EFFECTIVE_DATE below when anything changes.
    ===================================================================== */
 const OWNER = "Nicola Aryandi Putra";
-const DOMICILE = "Samarinda, East Kalimantan, Indonesia";
-const EFFECTIVE_DATE = "8 December 2026";
+const DOMICILE = ["Samarinda, East Kalimantan, Indonesia", "Samarinda, Kalimantan Timur, Indonesia"];
+const EFFECTIVE_DATE = ["8 December 2026", "8 Desember 2026"];
 
 const rp = (n) => "Rp" + n.toLocaleString("id-ID");
 
@@ -210,40 +213,45 @@ const bagian = ({ bank, gratisMin, reguler, instan }) => [
 ];
 
 export default function SyaratKetentuan() {
+  const bahasa = useBahasa();
   const [toko, setToko] = useState(() => (katalogTersimpan() || KATALOG_AWAL).toko);
   useEffect(() => {
     muatKatalog().then((k) => k && setToko(k.toko));
   }, []);
-  const BAGIAN = bagian(toko);
+  const BAGIAN = bahasa === "id" ? bagianId(toko, WA_TAMPIL) : bagian(toko);
   useEffect(() => {
-    document.title = "Terms & Conditions | INYATIGA";
-  }, []);
+    document.title = tr("Terms & Conditions | INYATIGA", "Syarat & Ketentuan | INYATIGA");
+  }, [bahasa]);
 
   return (
     <div className="min-h-screen bg-white text-black font-sans">
       <header className="border-b border-neutral-200">
         <div className="max-w-3xl mx-auto px-4 h-16 flex items-center justify-between">
-          <a href="/" className="flex items-center gap-3" aria-label="INYATIGA, go to home">
+          <a href="/" className="flex items-center gap-3" aria-label={tr("INYATIGA, go to home", "INYATIGA, ke beranda")}>
             <img src="/logo-inya.svg" alt="INYA" width="1339" height="191" className="h-[22px] w-auto" />
           </a>
-          <a href="/" className="text-[11px] tracking-[0.18em] uppercase hover:text-[#d63a25]">
-            ← Back to shop
-          </a>
+          <div className="flex items-center gap-4">
+            <PilihBahasa className="flex shrink-0" />
+            <a href="/" className="text-[11px] tracking-[0.18em] uppercase hover:text-magenta-tua">
+              ← <span className="hidden sm:inline">{tr("Back to shop", "Kembali ke toko")}</span>
+              <span className="sm:hidden">{tr("Shop", "Toko")}</span>
+            </a>
+          </div>
         </div>
       </header>
 
       <main className="max-w-3xl mx-auto px-4 py-10">
         <div className="font-mono text-[11px] tracking-widest text-neutral-500">INYATIGA</div>
-        <h1 className="text-2xl md:text-3xl font-bold uppercase tracking-wide mt-1">
-          Terms &amp; Conditions
+        <h1 className="font-judul text-2xl md:text-4xl leading-tight mt-1">
+          {tr("Terms & Conditions", "Syarat & Ketentuan")}
         </h1>
-        <p className="text-sm text-neutral-500 mt-2">Effective {EFFECTIVE_DATE}</p>
+        <p className="text-sm text-neutral-500 mt-2">{tr("Effective", "Berlaku sejak")} {tr(...EFFECTIVE_DATE)}</p>
 
         <nav
-          aria-label="Table of contents"
+          aria-label={tr("Table of contents", "Daftar isi")}
           className="mt-8 border border-neutral-200 bg-neutral-50 p-4 text-sm"
         >
-          <div className="text-xs font-bold tracking-widest mb-2">CONTENTS</div>
+          <div className="text-xs font-bold tracking-widest mb-2">{tr("CONTENTS", "DAFTAR ISI")}</div>
           <ol className="list-decimal pl-5 space-y-1 md:columns-2 md:gap-8">
             {BAGIAN.map((b) => (
               <li key={b.id}>
@@ -279,18 +287,18 @@ export default function SyaratKetentuan() {
         </ol>
 
         <section className="mt-12 pt-6 border-t border-neutral-300 text-sm text-neutral-700">
-          <h2 className="font-bold">Legal Notice</h2>
+          <h2 className="font-bold">{tr("Legal Notice", "Informasi Hukum")}</h2>
           <p className="mt-1">
-            INYATIGA is a brand owned by {OWNER}, {DOMICILE}.
+            {tr("INYATIGA is a brand owned by", "INYATIGA adalah merek milik")} {OWNER}, {tr(...DOMICILE)}.
           </p>
-          <p>Copyright © 2026 INYATIGA. All rights reserved.</p>
+          <p>{tr("Copyright © 2026 INYATIGA. All rights reserved.", "Hak cipta © 2026 INYATIGA. Semua hak dilindungi.")}</p>
           <a
-            href={waHref("Hi INYATIGA 👋\nI have a question about the Terms & Conditions:\n\n[write your question]")}
+            href={waHref(tr("Hi INYATIGA 👋\nI have a question about the Terms & Conditions:\n\n[write your question]", "Halo INYATIGA 👋\nSaya mau tanya soal Syarat & Ketentuan:\n\n[tulis pertanyaanmu]"))}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-block mt-5 bg-[#25D366] text-black font-bold px-4 py-2 text-sm"
+            className="inline-block mt-5 bg-black text-white hover:bg-ungu font-bold px-4 py-2 text-sm"
           >
-            Ask on WhatsApp
+            {tr("Ask on WhatsApp", "Tanya lewat WhatsApp")}
           </a>
         </section>
       </main>

@@ -16,7 +16,7 @@ export function sambutCart(ikon) {
   if (!ikon || !ikon.animate) return;
   const tas = ikon.querySelector("path");
   if (tas)
-    tas.animate([{ fill: "#e2412f" }, { fill: "#e2412f", offset: 0.4 }, { fill: "rgba(226,65,47,0)" }], {
+    tas.animate([{ fill: "#c433cb" }, { fill: "#c433cb", offset: 0.4 }, { fill: "rgba(196,51,203,0)" }], {
       duration: 700,
       easing: "ease-out",
     });

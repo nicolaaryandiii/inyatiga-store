@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
+import { tr } from "./bahasa.js";
 import "./pembuka.css";
 
 // Pembuka beranda: anggrek hitam Kalimantan mekar dari huruf ASCII,
-// dengan jalan langsung ke topi ROAD & TRAIL. Logonya cukup di header.
-export const SLUG_PEMBUKA = "six-panel-nylon-crinkle-cap-road-trail";
+// satu kalimat, dan satu tombol ke daftar produk. Logonya cukup di header.
 const tenang = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 let pernahMekar = false; // animasi mekar cukup sekali per kunjungan; ketuk bunga untuk mengulang
 
@@ -20,8 +20,7 @@ const tata = (W, H) => {
   return { cx, cy: H + sk * 0.5, sk };
 };
 
-// p: produk topi dari katalog (null bila katalog belum termuat atau topinya tidak dijual)
-export default function Pembuka({ p, siap, harga, habis, bukaProduk }) {
+export default function Pembuka() {
   const kanvas = useRef(null);
   const bunga = useRef(null);
   const [diam, setDiam] = useState(tenang);
@@ -33,7 +32,7 @@ export default function Pembuka({ p, siap, harga, habis, bukaProduk }) {
     import("./anggrek.js")
       .then(({ mulaiAnggrek }) => {
         if (batal || !kanvas.current) return;
-        const b = mulaiAnggrek(kanvas.current, { tema: "putih", diam: tenang(), mekar: pernahMekar, tata });
+        const b = mulaiAnggrek(kanvas.current, { tema: "brand", diam: tenang(), mekar: pernahMekar, tata });
         pernahMekar = true;
         bunga.current = b;
         setBergerak(b.bergerak);
@@ -60,7 +59,12 @@ export default function Pembuka({ p, siap, harga, habis, bukaProduk }) {
     b.henti(!b.diam);
     setDiam(b.diam);
   };
-  const adaTopi = p || !siap;
+  const keProduk = (e) => {
+    const tujuan = document.getElementById("katalog");
+    if (!tujuan || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    tujuan.scrollIntoView({ behavior: tenang() ? "auto" : "smooth" });
+  };
 
   return (
     <section className="pembuka" aria-label="INYATIGA">
@@ -69,10 +73,10 @@ export default function Pembuka({ p, siap, harga, habis, bukaProduk }) {
           ref={kanvas}
           onClick={ulang}
           role="img"
-          aria-label="A black orchid of Kalimantan blooming, drawn with the letters of INYA"
+          aria-label={tr("A black orchid of Kalimantan blooming, drawn with the letters of INYA", "Anggrek hitam Kalimantan yang sedang mekar, digambar dengan huruf INYA")}
         />
         {bergerak && (
-          <button className="pembuka-jeda" onClick={jeda} aria-label={diam ? "Play the flower" : "Pause the flower"}>
+          <button className="pembuka-jeda" onClick={jeda} aria-label={diam ? tr("Play the flower", "Gerakkan bunga") : tr("Pause the flower", "Jeda bunga")}>
             <svg viewBox="0 0 20 20" aria-hidden="true">
               <path d={diam ? "M4 2l13 8-13 8z" : "M4 2h4v16H4zM12 2h4v16h-4z"} />
             </svg>
@@ -80,32 +84,14 @@ export default function Pembuka({ p, siap, harga, habis, bukaProduk }) {
         )}
       </div>
       <div className="pembuka-kata">
-        <h1>Crafted gear for outdoor lives.</h1>
-        <p>From Borneo, home of the black orchid.</p>
+        <h1>
+          <span>Crafted gear</span> <span>for outdoor lives.</span>
+        </h1>
+        <p>{tr("From Borneo, home of the black orchid.", "Dari Kalimantan, rumah anggrek hitam.")}</p>
+        <a className="pembuka-tombol" href="#katalog" onClick={keProduk}>
+          {tr("Shop now", "Belanja sekarang")}
+        </a>
       </div>
-      {adaTopi ? (
-        <a
-          className="pembuka-beli"
-          href={`/produk/${SLUG_PEMBUKA}`}
-          onClick={(e) => {
-            if (!p || e.metaKey || e.ctrlKey || e.shiftKey) return;
-            e.preventDefault();
-            bukaProduk(p);
-          }}
-        >
-          <img src="/pembuka/topi.webp" width="573" height="552" alt="" />
-          <span>
-            <b>ROAD &amp; TRAIL cap</b>
-            <span>{habis ? "Sold out" : harga || "\u00a0"}</span>
-          </span>
-          <i>{habis ? "View" : "Shop now"}</i>
-        </a>
-      ) : (
-        <a className="pembuka-beli pembuka-tanpa-foto" href="#katalog">
-          <b>All products</b>
-          <i>Shop now</i>
-        </a>
-      )}
     </section>
   );
 }

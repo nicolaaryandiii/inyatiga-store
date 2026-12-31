@@ -334,6 +334,13 @@ export function pilihHuruf(m, l, d, c, r, terang) {
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const gradasi = (...w) => { const k = w.map(hex); return (l) => { const x = clamp(l) * (k.length - 1), i = Math.min(k.length - 2, x | 0); return k[i].map((v, j) => mix(v, k[i + 1][j], x - i)); }; };
 export const TEMA = {
+  // Black Orchid di latar hitam: kelopak magenta, lidah hitam bertepi pink
+  brand: {
+    [PINGGIR]: [gradasi("#17111c", "#17111c"), "#17111c"],
+    [DAUN]: [gradasi("#6d1f8f", "#c433cb"), "#17111c"], [BATANG]: [gradasi("#c433cb", "#ed9fce"), "#17111c"],
+    [KELOPAK]: [gradasi("#17111c", "#17111c", "#50116d"), "#c433cb"], [TEPI]: [gradasi("#17111c", "#a313ae"), "#ed9fce"],
+    [HITAM]: [gradasi("#50116d", "#c433cb"), "#17111c"], [BINTIL]: [gradasi("#ed9fce", "#ed9fce"), "#17111c"], [TUGU]: [gradasi("#17111c", "#50116d"), "#f8eff4"],
+  },
   hitam: {
     [PINGGIR]: [gradasi("#0d0d0d", "#0d0d0d"), "#0d0d0d"],
     [DAUN]: [gradasi("#2b2f0f", "#737b28", "#b9be45"), "#0d0d0d"], [BATANG]: [gradasi("#3b4014", "#a9ad3e"), "#0d0d0d"],
@@ -347,6 +354,8 @@ export const TEMA = {
     [HITAM]: [gradasi("#0d0d0d", "#e2412f"), "#0d0d0d"], [BINTIL]: [gradasi("#e2412f", "#e2412f"), "#0d0d0d"], [TUGU]: [gradasi("#0d0d0d", "#8a7600"), "#fff8c9"],
   },
 };
+// Tema dengan sel berwarna penuh: huruf menjadi tinta di atasnya
+const TINTA = new Set(["putih", "brand"]);
 function tabelWarna(tema) {
   const F = new Uint8Array(9 * 64 * 3), B = new Uint8Array(9 * 3);
   for (let m = 1; m < 9; m++) { const [f, b] = TEMA[tema][m]; B.set(hex(b), m * 3); for (let l = 0; l < 64; l++) F.set(f(l / 63).map(Math.round), (m * 64 + l) * 3); }
@@ -409,7 +418,7 @@ export function mulaiAnggrek(kanvas, opsi = {}) {
     if (c2) { c2.setTransform(dpr, 0, 0, dpr, 0, 0); c2.clearRect(0, 0, W, H); c2.font = `800 ${ch}px monospace`; c2.textAlign = "center"; c2.textBaseline = "middle"; }
     for (let r = 0, i = 0; r < rows; r++) for (let c = 0; c < cols; c++, i++) {
       const m = mat[i], o = i * 4; if (!m) { BT[o + 3] = 0; continue; }
-      const l = lum[i], g = pilihHuruf(m, l, arah[i], c, r, tema === "putih"), k = (m * 64 + ((l * 63) | 0)) * 3;
+      const l = lum[i], g = pilihHuruf(m, l, arah[i], c, r, TINTA.has(tema)), k = (m * 64 + ((l * 63) | 0)) * 3;
       if (c2) { c2.fillStyle = `rgb(${B[m * 3]},${B[m * 3 + 1]},${B[m * 3 + 2]})`; c2.fillRect(c * cw, r * ch, cw + .5, ch + .5); c2.fillStyle = `rgb(${F[k]},${F[k + 1]},${F[k + 2]})`; c2.fillText(HURUF[g], (c + .5) * cw, (r + .53) * ch); continue; }
       FT[o] = F[k]; FT[o + 1] = F[k + 1]; FT[o + 2] = F[k + 2]; FT[o + 3] = g;
       BT[o] = B[m * 3]; BT[o + 1] = B[m * 3 + 1]; BT[o + 2] = B[m * 3 + 2]; BT[o + 3] = 255;
