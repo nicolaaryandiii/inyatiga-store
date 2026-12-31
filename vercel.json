@@ -1,14 +1,14 @@
 {
   "redirects": [
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "inyatiga-online-shop.vercel.app"
         }
       ],
-      "destination": "https://inyatiga-store.vercel.app/:path*",
+      "destination": "https://inyatiga-store.vercel.app/$1",
       "permanent": false
     }
   ],
