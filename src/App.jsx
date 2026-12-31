@@ -4,6 +4,8 @@ import Pembuka from "./Pembuka.jsx";
 import { PACKING_GRAM, PICKUP_OPTION, getShippingOptions, hitungBiaya } from "./katalog.js";
 import { sambutCart, tenang, terbangKeCart } from "./keCart.js";
 import { BarisCart, FotoBaris, KendaliJumlah, LAMA_PERGI } from "./BarisCart.jsx";
+import PilihBahasa from "./PilihBahasa.jsx";
+import { tr, trData, useBahasa } from "./bahasa.js";
 import { API_URL, KATALOG_AWAL, katalogTersimpan, muatKatalog } from "./toko.js";
 
 const rp = (n) => "Rp" + n.toLocaleString("id-ID");
@@ -150,22 +152,22 @@ const dataOrder = (o) => ({
 function pesanOrder(r) {
   switch (r.error) {
     case "pending":
-      return `You already have 3 unpaid orders with this WhatsApp number. Please pay or cancel one first via WhatsApp ${WA_TAMPIL}.`;
+      return tr(`You already have 3 unpaid orders with this WhatsApp number. Please pay or cancel one first via WhatsApp ${WA_TAMPIL}.`, `Sudah ada 3 pesanan yang belum dibayar dengan nomor WhatsApp ini. Bayar atau batalkan salah satunya dulu lewat WhatsApp ${WA_TAMPIL}.`);
     case "rate":
-      return "Too many orders right now. Please try again in a few minutes.";
+      return tr("Too many orders right now. Please try again in a few minutes.", "Pesanan sedang terlalu ramai. Coba lagi beberapa menit lagi.");
     case "harga":
     case "produk":
     case "kurir":
-      return "Prices or products have just been updated. Please check your cart and the total, then confirm again.";
+      return tr("Prices or products have just been updated. Please check your cart and the total, then confirm again.", "Harga atau produk baru saja diperbarui. Cek lagi keranjang dan totalnya, lalu konfirmasi ulang.");
     case "alamat":
-      return "Please check your shipping address.";
+      return tr("Please check your shipping address.", "Cek lagi alamat pengirimanmu.");
     case "wa_tidak_valid":
-      return "Invalid WhatsApp number.";
+      return tr("Invalid WhatsApp number.", "Nomor WhatsApp tidak valid.");
     case "jaringan":
     case "respons":
-      return `We couldn't confirm your order. Check your connection and press the button again; you won't be charged or ordered twice. Still stuck? WhatsApp ${WA_TAMPIL}.`;
+      return tr(`We couldn't confirm your order. Check your connection and press the button again; you won't be charged or ordered twice. Still stuck? WhatsApp ${WA_TAMPIL}.`, `Pesananmu belum bisa dipastikan. Cek koneksi lalu tekan tombolnya lagi; pesanan dan tagihan tidak akan dobel. Masih gagal? WhatsApp ${WA_TAMPIL}.`);
     default:
-      return `Something went wrong and your order wasn't placed. Please try again or WhatsApp ${WA_TAMPIL}.`;
+      return tr(`Something went wrong and your order wasn't placed. Please try again or WhatsApp ${WA_TAMPIL}.`, `Terjadi kesalahan dan pesananmu belum masuk. Coba lagi atau hubungi WhatsApp ${WA_TAMPIL}.`);
   }
 }
 
@@ -222,24 +224,24 @@ const apiAkun = (action, data = {}) => api({ action, ...data });
 function pesanAkun(r) {
   switch (r && r.error) {
     case "email_terdaftar":
-      return "This email is already registered. Please sign in.";
+      return tr("This email is already registered. Please sign in.", "Email ini sudah terdaftar. Silakan masuk.");
     case "login_salah":
-      return "Incorrect email or password.";
+      return tr("Incorrect email or password.", "Email atau kata sandi salah.");
     case "terkunci":
-      return `Too many attempts. Try again in ${r.menit || 15} minutes.`;
+      return tr(`Too many attempts. Try again in ${r.menit || 15} minutes.`, `Terlalu banyak percobaan. Coba lagi dalam ${r.menit || 15} menit.`);
     case "kode_salah":
-      return "The code is incorrect or has expired.";
+      return tr("The code is incorrect or has expired.", "Kodenya salah atau sudah kedaluwarsa.");
     case "terlalu_banyak":
-      return "Sign-ups are full right now. Please try again tomorrow.";
+      return tr("Sign-ups are full right now. Please try again tomorrow.", "Pendaftaran sedang penuh. Silakan coba lagi besok.");
     case "email_tidak_valid":
-      return "Invalid email format.";
+      return tr("Invalid email format.", "Format email tidak valid.");
     case "wa_tidak_valid":
-      return "Invalid WhatsApp number.";
+      return tr("Invalid WhatsApp number.", "Nomor WhatsApp tidak valid.");
     case "jaringan":
     case "respons":
-      return "Can't reach the server. Check your connection and try again.";
+      return tr("Can't reach the server. Check your connection and try again.", "Server tidak bisa dihubungi. Cek koneksimu lalu coba lagi.");
     default:
-      return "Something went wrong. Please try again.";
+      return tr("Something went wrong. Please try again.", "Terjadi kesalahan. Silakan coba lagi.");
   }
 }
 
@@ -264,7 +266,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
 // Cek voucher ke server
 async function cekVoucherApi(kode, subtotal, wa) {
   const r = await api({ action: "voucher", kode, subtotal, wa: wa || "" }, 15000);
-  return r.pesan || r.ok ? r : { ...r, pesan: "Can't reach the server. Please try again." };
+  return r.pesan || r.ok ? r : { ...r, pesan: tr("Can't reach the server. Please try again.", "Server tidak bisa dihubungi. Silakan coba lagi.") };
 }
 
 function Img({ p, big, src }) {
@@ -296,7 +298,7 @@ function Img({ p, big, src }) {
       />
       {big && (
         <span className="absolute bottom-3 left-3 font-mono text-[10px] tracking-widest text-pink">
-          PHOTO COMING SOON
+          {tr("PHOTO COMING SOON", "FOTO SEGERA HADIR")}
         </span>
       )}
     </div>
@@ -341,14 +343,14 @@ function Galeri({ p }) {
           <>
             <button
               onClick={() => ke(i - 1)}
-              aria-label="Previous photo"
+              aria-label={tr("Previous photo", "Foto sebelumnya")}
               className="hidden md:flex absolute left-2 top-1/2 -translate-y-1/2 w-10 h-10 items-center justify-center text-2xl text-[#F8EFF4] hover:text-pink"
             >
               ‹
             </button>
             <button
               onClick={() => ke(i + 1)}
-              aria-label="Next photo"
+              aria-label={tr("Next photo", "Foto berikutnya")}
               className="hidden md:flex absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 items-center justify-center text-2xl text-[#F8EFF4] hover:text-pink"
             >
               ›
@@ -365,7 +367,7 @@ function Galeri({ p }) {
             <button
               key={src + k}
               onClick={() => ke(k)}
-              aria-label={`Photo ${k + 1}`}
+              aria-label={tr(`Photo ${k + 1}`, `Foto ${k + 1}`)}
               className={`w-16 shrink-0 border ${
                 k === i ? "border-black" : "border-transparent opacity-60 hover:opacity-100"
               }`}
@@ -436,7 +438,7 @@ function QrisDinamis({ amount }) {
       <svg
         viewBox={`0 0 ${qr.size} ${qr.size}`}
         role="img"
-        aria-label={`QRIS ${QRIS_NAMA}, amount ${rp(amount)}`}
+        aria-label={`QRIS ${QRIS_NAMA}, ${tr("amount", "nominal")} ${rp(amount)}`}
         className="mx-auto w-full max-w-[320px] h-auto bg-[#fff]"
         shapeRendering="crispEdges"
       >
@@ -448,7 +450,7 @@ function QrisDinamis({ amount }) {
         onClick={simpan}
         className="inline-block mt-2 text-xs underline underline-offset-4 hover:text-magenta-tua"
       >
-        Save this QR as an image (to pay from the same phone)
+        {tr("Save this QR as an image (to pay from the same phone)", "Simpan QR ini sebagai gambar (untuk bayar dari HP yang sama)")}
       </button>
     </div>
   );
@@ -459,7 +461,14 @@ function KodeUnikNote({ kode }) {
   const dua = String(kode).padStart(2, "0");
   return (
     <div className="mt-3 border border-black bg-pink p-3 text-left text-xs leading-relaxed text-black">
-      <b>UNIQUE CODE REQUIRED.</b> This amount includes the unique code <b>{dua}</b> in the last 2 digits. Pay the <b>EXACT</b> amount shown above (don't round it) so we can verify your payment and process your order quickly.
+      {tr(
+        <>
+          <b>UNIQUE CODE REQUIRED.</b> This amount includes the unique code <b>{dua}</b> in the last 2 digits. Pay the <b>EXACT</b> amount shown above (don't round it) so we can verify your payment and process your order quickly.
+        </>,
+        <>
+          <b>KODE UNIK WAJIB DIBAYAR.</b> Jumlah ini sudah termasuk kode unik <b>{dua}</b> di 2 angka terakhir. Bayar <b>PERSIS</b> sejumlah yang tertera di atas (jangan dibulatkan) supaya pembayaranmu cepat kami cek dan pesananmu segera diproses.
+        </>
+      )}
     </div>
   );
 }
@@ -469,13 +478,13 @@ function StockNote({ sisa, habis }) {
   if (habis)
     return (
       <div className="font-mono text-[11px] tracking-widest text-magenta-tua mt-3">
-        SOLD OUT
+        {tr("SOLD OUT", "HABIS")}
       </div>
     );
   if (sisa <= STOCK_LOW)
     return (
       <div className="font-mono text-[11px] tracking-widest text-magenta-tua mt-3">
-        ONLY {sisa} LEFT
+        {tr("ONLY", "SISA")} {sisa} {tr("LEFT", "")}
       </div>
     );
   return null;
@@ -513,6 +522,7 @@ const itemKeranjang = (p, size, qty) => ({
 });
 
 function App() {
+  const bahasa = useBahasa(); // seluruh toko digambar ulang saat bahasa diganti
   const [cat, setCat] = useState("All");
   // Katalog dari server; null sampai pertama kali termuat
   const [katalog, setKatalog] = useState(katalogTersimpan);
@@ -566,8 +576,8 @@ function App() {
   useEffect(() => {
     document.title = produk
       ? `${produk.name} | INYATIGA`
-      : "INYATIGA | Road & Trail Running Gear";
-  }, [produk?.name]);
+      : tr("INYATIGA | Road & Trail Running Gear", "INYATIGA | Perlengkapan Lari Road & Trail");
+  }, [produk?.name, bahasa]);
   const go = (path) => {
     if (window.location.pathname !== path) window.history.pushState(null, "", path);
     setRoute(parseRoute());
@@ -804,15 +814,15 @@ function App() {
     const size = sizeOf(p),
       key = p.id + "-" + size;
     const sisa = left(p.id, size);
-    if (sisa <= 0) return flash("Sorry, this item is sold out");
+    if (sisa <= 0) return flash(tr("Sorry, this item is sold out", "Maaf, barang ini sudah habis"));
     const inCart = cart.find((i) => i.key === key)?.qty || 0;
-    if (inCart + 1 > sisa) return flash(`Only ${sisa} left in stock`);
+    if (inCart + 1 > sisa) return flash(tr(`Only ${sisa} left in stock`, `Stok tinggal ${sisa}`));
     setCart((c) =>
       c.find((i) => i.key === key)
         ? c.map((i) => (i.key === key ? { ...i, qty: i.qty + 1 } : i))
         : [...c, { key, id: p.id, size, qty: 1 }]
     );
-    flash("Added to cart");
+    flash(tr("Added to cart", "Masuk ke keranjang"));
     animasiCart(p, tombol);
   };
 
@@ -820,7 +830,7 @@ function App() {
     if (d > 0) {
       const it = cart.find((i) => i.key === key);
       if (it && it.qty + d > left(it.id, it.size))
-        return flash(`Only ${left(it.id, it.size)} left in stock`);
+        return flash(tr(`Only ${left(it.id, it.size)} left in stock`, `Stok tinggal ${left(it.id, it.size)}`));
     }
     setCart((c) =>
       c
@@ -861,22 +871,22 @@ function App() {
   const confirm = async () => {
     if (checking || vBusy || !cart.length) return;
     const e = {};
-    if (!form.nama.trim()) e.nama = "Name is required";
+    if (!form.nama.trim()) e.nama = tr("Name is required", "Nama wajib diisi");
     if (!/^(\+?62|0)8\d{7,12}$/.test(form.wa.replace(/[\s-]/g, "")))
-      e.wa = "Invalid WhatsApp number (e.g. 0812xxxxxxx)";
+      e.wa = tr("Invalid WhatsApp number (e.g. 0812xxxxxxx)", "Nomor WhatsApp tidak valid (contoh: 0812xxxxxxx)");
     if (!isPickup) {
       if (form.alamat.trim().length < 10)
-        e.alamat = "Shipping address is required (street, number, RT/RW)";
-      if (!loc.prov) e.prov = "Select a province";
-      if (!loc.kota?.name?.trim()) e.kota = "Select a city/regency";
-      if (!loc.kec?.name?.trim()) e.kec = "Select a district";
+        e.alamat = tr("Shipping address is required (street, number, RT/RW)", "Alamat pengiriman wajib diisi (jalan, nomor, RT/RW)");
+      if (!loc.prov) e.prov = tr("Select a province", "Pilih provinsi");
+      if (!loc.kota?.name?.trim()) e.kota = tr("Select a city/regency", "Pilih kota/kabupaten");
+      if (!loc.kec?.name?.trim()) e.kec = tr("Select a district", "Pilih kecamatan");
       if (!/^\d{5}$/.test(form.kodePos.trim()))
-        e.kodePos = "Postal code must be 5 digits";
+        e.kodePos = tr("Postal code must be 5 digits", "Kode pos harus 5 angka");
     }
     if (form.email.trim() && !EMAIL_RE.test(form.email.trim()))
-      e.email = "Invalid email format";
+      e.email = tr("Invalid email format", "Format email tidak valid");
     if (!selectedCourier)
-      e.kurir = "Complete your address and choose a courier, or choose Store Pickup";
+      e.kurir = tr("Complete your address and choose a courier, or choose Store Pickup", "Lengkapi alamat dan pilih kurir, atau pilih Ambil di Toko");
     setErrs(e);
     if (Object.keys(e).length) return;
 
@@ -887,13 +897,13 @@ function App() {
       setChecking(false);
       if (rv.ok && rv.diskon !== voucher.diskon) {
         setVoucher({ ...voucher, diskon: rv.diskon });
-        setErrs({ voucher: "Your voucher discount has changed. Check the total and confirm again." });
+        setErrs({ voucher: tr("Your voucher discount has changed. Check the total and confirm again.", "Potongan vouchermu berubah. Cek totalnya lalu konfirmasi lagi.") });
         return;
       }
       if (!rv.ok && rv.error !== "jaringan") {
         setVoucher(null);
-        setVMsg(`Voucher ${voucher.kode} removed: ${rv.pesan}`);
-        setErrs({ voucher: "This voucher is no longer valid. Check the total and confirm again." });
+        setVMsg(tr(`Voucher ${voucher.kode} removed: ${trData(rv.pesan)}`, `Voucher ${voucher.kode} dilepas: ${trData(rv.pesan)}`));
+        setErrs({ voucher: tr("This voucher is no longer valid. Check the total and confirm again.", "Voucher ini tidak berlaku lagi. Cek totalnya lalu konfirmasi lagi.") });
         return;
       }
     }
@@ -943,14 +953,14 @@ function App() {
           .filter((i) => i.qty > (r.stok[stockKey(i.id, i.size)] ?? Infinity))
           .map((i) => {
             const v = r.stok[stockKey(i.id, i.size)];
-            return `${i.name} (${i.size}): ${v <= 0 ? "sold out" : "only " + v}`;
+            return `${i.name} (${trData(i.size)}): ${v <= 0 ? tr("sold out", "habis") : tr("only ", "sisa ") + v}`;
           })
           .join("; ");
-        setErrs({ stok: `Stock has changed: ${pesan}. Please update your cart.` });
+        setErrs({ stok: tr(`Stock has changed: ${pesan}. Please update your cart.`, `Stok berubah: ${pesan}. Sesuaikan dulu isi keranjangmu.`) });
       } else if (r.error === "voucher") {
         setVoucher(null);
-        setVMsg(`Voucher ${newOrder.voucher} removed: ${r.pesan}`);
-        setErrs({ voucher: "This voucher is no longer valid. Check the total and confirm again." });
+        setVMsg(tr(`Voucher ${newOrder.voucher} removed: ${trData(r.pesan)}`, `Voucher ${newOrder.voucher} dilepas: ${trData(r.pesan)}`));
+        setErrs({ voucher: tr("This voucher is no longer valid. Check the total and confirm again.", "Voucher ini tidak berlaku lagi. Cek totalnya lalu konfirmasi lagi.") });
       } else {
         setErrs({ stok: pesanOrder(r) });
         if (["harga", "produk", "kurir"].includes(r.error)) refreshStock();
@@ -980,7 +990,7 @@ function App() {
   };
 
   const waLink = (o) => {
-    const tanggal = new Date().toLocaleDateString("id-ID", {
+    const tanggal = new Date().toLocaleDateString(tr("en-GB", "id-ID"), {
       day: "numeric",
       month: "long",
       year: "numeric",
@@ -989,60 +999,60 @@ function App() {
     const daftarItem = o.items
       .map((i, idx) => {
         const itemTotal = i.price * i.qty;
-        return `${idx + 1}. ${i.name} (${i.size})\n   ${i.qty}x @ ${rp(i.price)} = ${rp(itemTotal)}`;
+        return `${idx + 1}. ${i.name} (${trData(i.size)})\n   ${i.qty}x @ ${rp(i.price)} = ${rp(itemTotal)}`;
       })
       .join("\n");
 
     const metodeBayar =
       o.pay === "qris"
-        ? `QRIS to ${QRIS_NAMA}`
-        : `Bank transfer ${o.bank.bank} (${o.bank.no} a.n. ${o.bank.nama})`;
+        ? `QRIS ${tr("to", "ke")} ${QRIS_NAMA}`
+        : `${tr("Bank transfer", "Transfer bank")} ${o.bank.bank} (${o.bank.no} a.n. ${o.bank.nama})`;
 
     const pesan = [
-      "Hi *INYATIGA* team, I'd like to confirm my order:",
+      tr("Hi *INYATIGA* team, I'd like to confirm my order:", "Halo tim *INYATIGA*, saya mau konfirmasi pesanan:"),
       "",
-      `*Order No.:* ${o.no}`,
-      `*Date:* ${tanggal}`,
+      `*${tr("Order No.", "No. Pesanan")}:* ${o.no}`,
+      `*${tr("Date", "Tanggal")}:* ${tanggal}`,
       "",
-      "*RECIPIENT DETAILS*",
-      `Name: ${o.form.nama}`,
+      tr("*RECIPIENT DETAILS*", "*DATA PENERIMA*"),
+      `${tr("Name", "Nama")}: ${o.form.nama}`,
       `WhatsApp: ${o.form.wa}`,
       ...(o.pickup
         ? [
-            "Delivery: *STORE PICKUP*",
-            "Please share the pickup address and time.",
+            tr("Delivery: *STORE PICKUP*", "Pengiriman: *AMBIL DI TOKO*"),
+            tr("Please share the pickup address and time.", "Mohon info alamat dan waktu pengambilannya."),
           ]
         : [
-            `Address: ${o.form.alamat}`,
-            `District: ${o.alamatLengkap.kecamatan}`,
-            `City/Regency: ${o.alamatLengkap.kota}`,
-            `Province: ${o.alamatLengkap.provinsi}`,
-            `Postal code: ${o.form.kodePos}`,
+            `${tr("Address", "Alamat")}: ${o.form.alamat}`,
+            `${tr("District", "Kecamatan")}: ${o.alamatLengkap.kecamatan}`,
+            `${tr("City/Regency", "Kota/Kabupaten")}: ${o.alamatLengkap.kota}`,
+            `${tr("Province", "Provinsi")}: ${o.alamatLengkap.provinsi}`,
+            `${tr("Postal code", "Kode pos")}: ${o.form.kodePos}`,
           ]),
       "",
-      "*ORDER DETAILS*",
+      tr("*ORDER DETAILS*", "*RINCIAN PESANAN*"),
       daftarItem,
       "",
-      "*PAYMENT SUMMARY*",
-      `Product subtotal: ${rp(o.subtotal)}`,
+      tr("*PAYMENT SUMMARY*", "*RINCIAN PEMBAYARAN*"),
+      `${tr("Product subtotal", "Subtotal produk")}: ${rp(o.subtotal)}`,
       ...(o.pickup
-        ? [`Delivery: ${o.courier} (no shipping fee)`]
+        ? [`${tr("Delivery", "Pengiriman")}: ${trData(o.courier)} (${tr("no shipping fee", "tanpa ongkir")})`]
         : [
-            `Weight (est.): ${(o.beratGram / 1000).toFixed(2)} kg`,
-            `Courier (${o.courier}): ${rp(o.ongkirBase)}`,
+            `${tr("Weight (est.)", "Berat (perkiraan)")}: ${(o.beratGram / 1000).toFixed(2)} kg`,
+            `${tr("Courier", "Kurir")} (${trData(o.courier)}): ${rp(o.ongkirBase)}`,
           ]),
       ...(o.subsidy > 0
-        ? [`${o.gratisOngkir ? "FREE SHIPPING" : "Shipping subsidy"}: -${rp(o.subsidy)}`]
+        ? [`${o.gratisOngkir ? tr("FREE SHIPPING", "GRATIS ONGKIR") : tr("Shipping subsidy", "Subsidi ongkir")}: -${rp(o.subsidy)}`]
         : []),
-      `Shipping paid: ${rp(o.ongkir)}`,
+      `${tr("Shipping paid", "Ongkir dibayar")}: ${rp(o.ongkir)}`,
       ...(o.diskon > 0 ? [`Voucher ${o.voucher}: -${rp(o.diskon)}`] : []),
-      ...(o.kodeUnik > 0 ? [`Unique code: +${rp(o.kodeUnik)}`] : []),
-      `*TOTAL TO PAY: ${rp(o.total)}* (includes the unique code; please pay this exact amount)`,
+      ...(o.kodeUnik > 0 ? [`${tr("Unique code", "Kode unik")}: +${rp(o.kodeUnik)}`] : []),
+      `*${tr("TOTAL TO PAY", "TOTAL BAYAR")}: ${rp(o.total)}* (${tr("includes the unique code; please pay this exact amount", "sudah termasuk kode unik; mohon dibayar persis")})`,
       "",
-      `Payment method: ${metodeBayar}`,
-      "Status: Awaiting verification (proof of payment attached)",
+      `${tr("Payment method", "Metode pembayaran")}: ${metodeBayar}`,
+      tr("Status: Awaiting verification (proof of payment attached)", "Status: Menunggu verifikasi (bukti pembayaran terlampir)"),
       "",
-      "Thank you!",
+      tr("Thank you!", "Terima kasih!"),
     ].join("\n");
 
     return `https://wa.me/${WA}?text=${encodeURIComponent(pesan)}`;
@@ -1051,7 +1061,7 @@ function App() {
   // --- Voucher ---
   const pasangVoucher = async () => {
     const kode = vInput.trim().toUpperCase();
-    if (!kode) return setVMsg("Enter a voucher code.");
+    if (!kode) return setVMsg(tr("Enter a voucher code.", "Masukkan kode voucher."));
     setVBusy(true);
     setVMsg("");
     const r = await cekVoucherApi(kode, subtotal, form.wa);
@@ -1060,7 +1070,7 @@ function App() {
       setVoucher({ kode: r.kode, diskon: r.diskon, deskripsi: r.deskripsi || "" });
       setVInput("");
     } else {
-      setVMsg(r.pesan || "Invalid voucher code.");
+      setVMsg(trData(r.pesan) || tr("Invalid voucher code.", "Kode voucher tidak valid."));
     }
   };
   const lepasVoucher = () => {
@@ -1083,7 +1093,7 @@ function App() {
       if (r.ok) setVoucher((v) => (v ? { ...v, diskon: r.diskon } : v));
       else if (r.error !== "jaringan") {
         setVoucher(null);
-        setVMsg(`Voucher ${voucher.kode} removed: ${r.pesan}`);
+        setVMsg(tr(`Voucher ${voucher.kode} removed: ${trData(r.pesan)}`, `Voucher ${voucher.kode} dilepas: ${trData(r.pesan)}`));
       }
     });
     return () => {
@@ -1115,7 +1125,7 @@ function App() {
     setAkunMode("profil");
     if (checkout) {
       setAkunOpen(false); // sedang checkout: langsung kembali, data sudah terisi
-      flash("Signed in");
+      flash(tr("Signed in", "Berhasil masuk"));
     }
   };
 
@@ -1133,7 +1143,7 @@ function App() {
     lsSet(SESI_KEY, null);
     setForm((f) => ({ ...f, email: "" }));
     setAkunOpen(false);
-    flash("You've signed out");
+    flash(tr("You've signed out", "Kamu sudah keluar"));
   };
 
   const submitAkun = async () => {
@@ -1141,19 +1151,19 @@ function App() {
     setAinfo("");
     const email = af.email.trim().toLowerCase();
     if (akunMode !== "profil" && !EMAIL_RE.test(email))
-      return setAerr("Invalid email format.");
+      return setAerr(tr("Invalid email format.", "Format email tidak valid."));
     if (akunMode === "daftar") {
-      if (af.nama.trim().length < 2) return setAerr("Name is required.");
+      if (af.nama.trim().length < 2) return setAerr(tr("Name is required.", "Nama wajib diisi."));
       if (!/^(\+?62|0)8\d{7,12}$/.test(af.wa.replace(/[\s-]/g, "")))
-        return setAerr("Invalid WhatsApp number (e.g. 0812xxxxxxx).");
+        return setAerr(tr("Invalid WhatsApp number (e.g. 0812xxxxxxx).", "Nomor WhatsApp tidak valid (contoh: 0812xxxxxxx)."));
     }
     if (akunMode === "daftar" || akunMode === "reset") {
-      if (af.pass.length < 8) return setAerr("Password must be at least 8 characters.");
-      if (af.pass !== af.pass2) return setAerr("Passwords don't match.");
+      if (af.pass.length < 8) return setAerr(tr("Password must be at least 8 characters.", "Kata sandi minimal 8 karakter."));
+      if (af.pass !== af.pass2) return setAerr(tr("Passwords don't match.", "Kata sandinya tidak sama."));
     }
-    if (akunMode === "masuk" && !af.pass) return setAerr("Enter your password.");
+    if (akunMode === "masuk" && !af.pass) return setAerr(tr("Enter your password.", "Masukkan kata sandimu."));
     if (akunMode === "reset" && !/^\d{6}$/.test(af.kode.trim()))
-      return setAerr("The code has 6 digits.");
+      return setAerr(tr("The code has 6 digits.", "Kodenya terdiri dari 6 angka."));
 
     setAbusy(true);
     try {
@@ -1161,7 +1171,7 @@ function App() {
         const r = await apiAkun("lupa", { email });
         if (r.ok) {
           setAkunMode("reset");
-          setAinfo("If the email is registered, a 6-digit code has been sent. Check your spam folder too.");
+          setAinfo(tr("If the email is registered, a 6-digit code has been sent. Check your spam folder too.", "Kalau emailnya terdaftar, kode 6 angka sudah dikirim. Cek juga folder spam."));
         } else setAerr(pesanAkun(r));
         return;
       }
@@ -1169,7 +1179,7 @@ function App() {
       try {
         pass = await hashPassword(email, af.pass);
       } catch (_) {
-        return setAerr("Your browser doesn't support secure sign-up. Please try another browser.");
+        return setAerr(tr("Your browser doesn't support secure sign-up. Please try another browser.", "Browsermu belum mendukung pendaftaran yang aman. Coba pakai browser lain."));
       }
       let r;
       if (akunMode === "daftar")
@@ -1194,9 +1204,9 @@ function App() {
     const r = await apiAkun("kirim_verifikasi", { sesi });
     if (r.ok && r.sudah) {
       setUser((u) => ({ ...u, verified: true }));
-      flash("Email already verified");
-    } else if (r.ok && r.terkirim) flash("Verification link sent to your email");
-    else if (r.ok) flash("A link was just sent. Check your inbox/spam, or try again in 10 minutes.");
+      flash(tr("Email already verified", "Email sudah terverifikasi"));
+    } else if (r.ok && r.terkirim) flash(tr("Verification link sent to your email", "Link verifikasi sudah dikirim ke emailmu"));
+    else if (r.ok) flash(tr("A link was just sent. Check your inbox/spam, or try again in 10 minutes.", "Link baru saja dikirim. Cek kotak masuk/spam, atau coba lagi 10 menit lagi."));
     else flash(pesanAkun(r));
   };
 
@@ -1209,7 +1219,7 @@ function App() {
     const r = await apiAkun("hapus_alamat", { sesi });
     if (r.ok) {
       setUser((u) => ({ ...u, alamat: "", kecamatan: "", kota: "", provinsi: "", kodePos: "", lokasi: null }));
-      flash("Saved address removed");
+      flash(tr("Saved address removed", "Alamat tersimpan sudah dihapus"));
     } else flash(pesanAkun(r));
   };
 
@@ -1244,7 +1254,7 @@ function App() {
             : "border-transparent hover:border-black"
         }`}
       >
-        {c}
+        {trData(c)}
       </button>
     ));
   // Pembuka hanya di beranda "All"; halaman kategori langsung ke katalog
@@ -1272,11 +1282,11 @@ function App() {
           />
         )}
         <span className={`absolute top-3 left-3 font-mono text-[10px] md:text-[11px] tracking-widest text-pink uppercase transition-opacity ${p.hover ? "group-hover:opacity-0" : ""}`}>
-          {p.cat}
+          {trData(p.cat)}
         </span>
         {allOut(p) && (
           <span className="absolute bottom-3 left-3 border border-black bg-white px-2 py-1 font-mono text-[10px] md:text-[11px] tracking-widest">
-            SOLD OUT
+            {tr("SOLD OUT", "HABIS")}
           </span>
         )}
       </div>
@@ -1291,7 +1301,7 @@ function App() {
     <div className="min-h-screen bg-white text-black font-sans">
       <div className="gelap min-h-screen bg-white text-black">
       <div className="bg-ungu text-[#F8EFF4] text-[10px] md:text-[11px] font-bold tracking-[0.2em] text-center px-4 py-2 uppercase">
-        Free shipping across Indonesia on orders over {rp(toko.gratisMin)}
+        {tr("Free shipping across Indonesia on orders over", "Gratis ongkir ke seluruh Indonesia untuk belanja di atas")} {rp(toko.gratisMin)}
       </div>
       <header
         className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-neutral-200"
@@ -1305,7 +1315,7 @@ function App() {
               bukaKategori("All");
             }}
             className="flex items-center gap-3 shrink-0"
-            aria-label="INYATIGA, go to home"
+            aria-label={tr("INYATIGA, go to home", "INYATIGA, ke beranda")}
           >
             <img
               src="/logo-inya-gelap.svg"
@@ -1318,35 +1328,39 @@ function App() {
           <nav className="hidden md:flex items-center gap-8 text-[12px] tracking-[0.18em] uppercase">
             {navKategori("py-1")}
             <a href="#kontak" className="py-1 border-b-2 border-transparent hover:border-black">
-              Help
+              {tr("Help", "Bantuan")}
             </a>
           </nav>
           <div className="flex items-center gap-1 md:gap-3 text-[12px] tracking-[0.12em] uppercase">
+            <PilihBahasa className="hidden md:flex mr-1" />
             <button
               onClick={() => openAkun("masuk")}
               className="flex items-center gap-2 p-2 uppercase hover:text-magenta-tua"
-              aria-label="Account"
+              aria-label={tr("Account", "Akun")}
             >
               {ikonAkun}
               <span className="hidden lg:inline max-w-[120px] truncate">
-                {user ? `Hi, ${(user.nama || "").split(" ")[0]}` : "Sign in"}
+                {user ? `${tr("Hi", "Hai")}, ${(user.nama || "").split(" ")[0]}` : tr("Sign in", "Masuk")}
               </span>
             </button>
             <button
               onClick={() => setCartOpen(true)}
               className="flex items-center gap-2 p-2 font-bold uppercase hover:text-magenta-tua"
-              aria-label={`Cart, ${count} items`}
+              aria-label={tr(`Cart, ${count} items`, `Keranjang, ${count} barang`)}
             >
               {ikonCart}
               <span>
-                <span className="hidden sm:inline">Cart </span>({Math.max(0, count - melayang)})
+                <span className="hidden sm:inline md:hidden lg:inline">{tr("Cart", "Keranjang")} </span>({Math.max(0, count - melayang)})
               </span>
             </button>
           </div>
         </div>
-        <nav className="md:hidden flex gap-6 overflow-x-auto px-4 pb-2 text-[11px] tracking-[0.18em] uppercase [scrollbar-width:none]">
-          {navKategori("py-1 shrink-0")}
-        </nav>
+        <div className="md:hidden flex items-center justify-between gap-4 px-4 pb-2">
+          <nav className="flex min-w-0 gap-6 overflow-x-auto text-[11px] tracking-[0.18em] uppercase [scrollbar-width:none]">
+            {navKategori("py-1 shrink-0")}
+          </nav>
+          <PilihBahasa className="flex shrink-0" />
+        </div>
       </header>
 
       {pembuka && <Pembuka />}
@@ -1354,7 +1368,7 @@ function App() {
       {route.page === "home" && (
         <main id="katalog" className="scroll-mt-24 md:scroll-mt-20 max-w-7xl mx-auto px-4 md:px-8 pt-8 md:pt-12 pb-20">
           <JudulKatalog className="font-judul text-2xl md:text-4xl leading-tight mb-8">
-            {cat === "All" ? "All Products" : cat}{" "}
+            {cat === "All" ? tr("All Products", "Semua Produk") : trData(cat)}{" "}
             {katalog && <span className="text-magenta">{list.length}</span>}
           </JudulKatalog>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-4 md:gap-x-8 gap-y-12 md:gap-y-16">
@@ -1382,11 +1396,11 @@ function App() {
                 }}
                 className="hover:text-black"
               >
-                Home
+                {tr("Home", "Beranda")}
               </a>
               <span className="mx-2">/</span>
               <button onClick={() => bukaKategori(produk.cat)} className="uppercase hover:text-black">
-                {produk.cat}
+                {trData(produk.cat)}
               </button>
             </nav>
             <div className="grid md:grid-cols-[1.3fr_1fr] gap-8 md:gap-16 items-start">
@@ -1398,8 +1412,8 @@ function App() {
                 <div className="mt-3 text-lg">{rp(produk.price)}</div>
 
                 <div className="mt-8 flex justify-between items-baseline text-[11px] tracking-[0.18em] uppercase">
-                  <span className="font-bold">Size</span>
-                  <span className="font-mono text-neutral-500">{sizeOf(produk)}</span>
+                  <span className="font-bold">{tr("Size", "Ukuran")}</span>
+                  <span className="font-mono text-neutral-500">{trData(sizeOf(produk))}</span>
                 </div>
                 <div
                   className={`grid gap-2 mt-3 ${
@@ -1410,7 +1424,7 @@ function App() {
                     <button
                       key={s}
                       disabled={soldOut(produk, s)}
-                      title={soldOut(produk, s) ? "Sold out" : undefined}
+                      title={soldOut(produk, s) ? tr("Sold out", "Habis") : undefined}
                       onClick={() => setSizes({ ...sizes, [produk.id]: s })}
                       className={`h-11 text-xs tracking-widest uppercase border ${
                         soldOut(produk, s)
@@ -1420,7 +1434,7 @@ function App() {
                           : "border-neutral-300 hover:border-black"
                       }`}
                     >
-                      {s}
+                      {trData(s)}
                     </button>
                   ))}
                 </div>
@@ -1430,38 +1444,41 @@ function App() {
                   disabled={allOut(produk)}
                   className={`w-full mt-6 py-4 uppercase tracking-[0.2em] ${BTN_PRIMARY}`}
                 >
-                  {allOut(produk) ? "Sold out" : "Add to cart"}
+                  {allOut(produk) ? tr("Sold out", "Habis") : tr("Add to cart", "Masukkan ke keranjang")}
                 </Btn>
                 {count > 0 && (
                   <button
                     onClick={() => setCartOpen(true)}
                     className={`w-full mt-3 py-3 text-[11px] tracking-[0.2em] uppercase ${BTN_OUTLINE}`}
                   >
-                    View cart ({count})
+                    {tr("View cart", "Lihat keranjang")} ({count})
                   </button>
                 )}
 
                 <p className="mt-10 pt-6 border-t border-neutral-200 text-sm leading-relaxed text-neutral-800 whitespace-pre-line">
-                  {produk.desc}
+                  {trData(produk.desc)}
                 </p>
                 <ul className="mt-6 space-y-2 font-mono text-[10px] md:text-[11px] tracking-widest uppercase text-neutral-500">
-                  <li>Free shipping over {rp(toko.gratisMin)}</li>
-                  <li>Pay via QRIS or {toko.bank.bank} transfer</li>
+                  <li>{tr("Free shipping over", "Gratis ongkir di atas")} {rp(toko.gratisMin)}</li>
+                  <li>{tr(`Pay via QRIS or ${toko.bank.bank} transfer`, `Bayar lewat QRIS atau transfer ${toko.bank.bank}`)}</li>
                   <li>
                     <a href="/syarat-ketentuan#pengembalian" className="underline hover:text-black">
-                      7-day returns &amp; exchanges
+                      {tr("7-day returns & exchanges", "Retur & tukar ukuran 7 hari")}
                     </a>
                   </li>
                 </ul>
                 <a
                   href={waHref(
-                    `Hi INYATIGA 👋\nI have a question about a product.\n\nProduct: ${produk.name}\nSize I'm looking for: [S / M / L / XL]\nQuestion: [write your question]\n\nThank you!`
+                    tr(
+                      `Hi INYATIGA 👋\nI have a question about a product.\n\nProduct: ${produk.name}\nSize I'm looking for: [S / M / L / XL]\nQuestion: [write your question]\n\nThank you!`,
+                      `Halo INYATIGA 👋\nSaya mau tanya soal produk.\n\nProduk: ${produk.name}\nUkuran yang dicari: [S / M / L / XL]\nPertanyaan: [tulis pertanyaanmu]\n\nTerima kasih!`
+                    )
                   )}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-block mt-6 text-xs underline underline-offset-4 hover:text-magenta-tua"
                 >
-                  Ask about size / stock on WhatsApp
+                  {tr("Ask about size / stock on WhatsApp", "Tanya ukuran / stok lewat WhatsApp")}
                 </a>
               </div>
             </div>
@@ -1469,7 +1486,7 @@ function App() {
             {produkTampil.length > 1 && (
             <section className="mt-24">
               <h2 className="font-judul text-2xl md:text-4xl leading-tight mb-8">
-                More products
+                {tr("More products", "Produk lainnya")}
               </h2>
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-4 md:gap-x-8 gap-y-12">
                 {produkTampil.filter((p) => p.id !== produk.id)
@@ -1480,13 +1497,13 @@ function App() {
             )}
           </main>
         ) : !segar ? (
-          <main className="max-w-7xl mx-auto px-4 md:px-8 py-24 text-center text-sm text-neutral-500">Loading…</main>
+          <main className="max-w-7xl mx-auto px-4 md:px-8 py-24 text-center text-sm text-neutral-500">{tr("Loading…", "Memuat…")}</main>
         ) : (
           <main className="max-w-7xl mx-auto px-4 md:px-8 py-24 text-center">
             <div className="font-mono text-[11px] tracking-widest text-neutral-500">404</div>
-            <h1 className="font-judul mt-2 text-2xl">Product not found</h1>
+            <h1 className="font-judul mt-2 text-2xl">{tr("Product not found", "Produk tidak ditemukan")}</h1>
             <Btn onClick={() => bukaKategori("All")} className={`mt-6 uppercase tracking-[0.2em] ${BTN_PRIMARY}`}>
-              View all products
+              {tr("View all products", "Lihat semua produk")}
             </Btn>
           </main>
         ))}
@@ -1498,19 +1515,20 @@ function App() {
         >
           <div>
             <div className="font-mono text-[11px] tracking-widest text-neutral-500 uppercase">
-              Help
+              {tr("Help", "Bantuan")}
             </div>
-            <h2 className="font-judul text-2xl md:text-3xl leading-tight mt-2">Contact Us</h2>
+            <h2 className="font-judul text-2xl md:text-3xl leading-tight mt-2">{tr("Contact Us", "Hubungi Kami")}</h2>
             <p className="text-sm text-neutral-700 mt-3 max-w-md leading-relaxed">
-              Got a question about our products, your order, or anything else? Message us directly on WhatsApp.
+              {tr("Got a question about our products, your order, or anything else? Message us directly on WhatsApp.", "Ada pertanyaan tentang produk, pesanan, atau hal lainnya? Langsung hubungi kami lewat WhatsApp.")}
             </p>
             <p className="text-sm mt-3">
-              <b>Opening hours:</b> daily, 08:00–22:00 WITA (GMT+8). Replies may be slower outside these hours.
+              <b>{tr("Opening hours:", "Jam buka:")}</b>{" "}
+              {tr("daily, 08:00–22:00 WITA (GMT+8). Replies may be slower outside these hours.", "setiap hari, 08.00–22.00 WITA. Di luar jam ini balasan mungkin lebih lama.")}
             </p>
           </div>
           <div className="shrink-0">
             <a
-              href={waHref("Hi INYATIGA 👋")}
+              href={waHref(tr("Hi INYATIGA 👋", "Halo INYATIGA 👋"))}
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Chat WhatsApp INYATIGA"
@@ -1544,13 +1562,13 @@ function App() {
             </div>
             <div className="flex flex-wrap gap-x-4 gap-y-1">
               <a href="/syarat-ketentuan" className="underline underline-offset-4">
-                Terms &amp; Conditions
+                {tr("Terms & Conditions", "Syarat & Ketentuan")}
               </a>
               <a href="/syarat-ketentuan#privasi" className="underline underline-offset-4">
-                Privacy Policy
+                {tr("Privacy Policy", "Kebijakan Privasi")}
               </a>
               <a href="/syarat-ketentuan#pengembalian" className="underline underline-offset-4">
-                Returns &amp; Exchanges
+                {tr("Returns & Exchanges", "Retur & Penukaran")}
               </a>
             </div>
             <div>© 2026 INYATIGA. Crafted gear for outdoor lives.</div>
@@ -1572,11 +1590,11 @@ function App() {
         }`}
       >
         <div className="flex items-center justify-between p-4 border-b border-neutral-300">
-          <h3 className="font-judul text-lg">Cart ({count})</h3>
+          <h3 className="font-judul text-lg">{tr("Cart", "Keranjang")} ({count})</h3>
           <button
             onClick={() => setCartOpen(false)}
             className="text-2xl leading-none"
-            aria-label="Close"
+            aria-label={tr("Close", "Tutup")}
           >
             ×
           </button>
@@ -1584,7 +1602,7 @@ function App() {
         <div className="flex-1 overflow-auto overflow-x-hidden p-4">
           {barisCart.length === 0 && (
             <p className="text-sm text-neutral-500 text-center mt-16 cart-latar">
-              Your cart is empty.
+              {tr("Your cart is empty.", "Keranjangmu masih kosong.")}
             </p>
           )}
           {barisCart.map((i, n) => (
@@ -1605,14 +1623,14 @@ function App() {
                   {i.name}
                 </button>
                 <div className="text-xs text-neutral-500 mt-0.5">
-                  Size: {i.size}
+                  {tr("Size", "Ukuran")}: {trData(i.size)}
                 </div>
                 <div className="text-sm mt-1">{rp(i.price)}</div>
                 {i.qty > left(i.id, i.size) && (
                   <div className="text-xs text-red-700 font-bold mt-1">
                     {left(i.id, i.size) <= 0
-                      ? "Sold out. Remove from cart"
-                      : `Only ${left(i.id, i.size)} left. Reduce the quantity.`}
+                      ? tr("Sold out. Remove from cart", "Habis. Hapus dari keranjang")
+                      : tr(`Only ${left(i.id, i.size)} left. Reduce the quantity.`, `Tinggal ${left(i.id, i.size)}. Kurangi jumlahnya.`)}
                   </div>
                 )}
                 <KendaliJumlah
@@ -1640,8 +1658,8 @@ function App() {
               }`}
             >
               {subtotal > toko.gratisMin
-                ? "Free shipping across Indonesia!"
-                : `Free shipping across Indonesia on orders over ${rp(toko.gratisMin)}. Add over ${rp(sisaGratis)} more to qualify.`}
+                ? tr("Free shipping across Indonesia!", "Gratis ongkir ke seluruh Indonesia!")
+                : tr(`Free shipping across Indonesia on orders over ${rp(toko.gratisMin)}. Add over ${rp(sisaGratis)} more to qualify.`, `Gratis ongkir ke seluruh Indonesia untuk belanja di atas ${rp(toko.gratisMin)}. Tambah lebih dari ${rp(sisaGratis)} lagi.`)}
             </div>
           )}
           <div className="flex justify-between font-bold mb-3">
@@ -1674,42 +1692,42 @@ function App() {
             <button
               onClick={() => setAkunOpen(false)}
               className="absolute top-3 right-4 text-2xl leading-none"
-              aria-label="Close"
+              aria-label={tr("Close", "Tutup")}
             >
               ×
             </button>
 
             {akunMode === "profil" && user ? (
               <div>
-                <div className="text-xs tracking-[0.3em] text-neutral-500">MY ACCOUNT</div>
+                <div className="text-xs tracking-[0.3em] text-neutral-500">{tr("MY ACCOUNT", "AKUN SAYA")}</div>
                 <h2 className="font-judul text-2xl leading-tight mt-1">{user.nama}</h2>
                 <div className="text-sm text-neutral-600 mt-1">
                   {user.email}{" "}
                   {user.verified ? (
-                    <span className="text-magenta-tua font-bold">· verified</span>
+                    <span className="text-magenta-tua font-bold">· {tr("verified", "terverifikasi")}</span>
                   ) : (
-                    <span className="text-ungu font-bold">· not verified</span>
+                    <span className="text-ungu font-bold">· {tr("not verified", "belum terverifikasi")}</span>
                   )}
                 </div>
                 {!user.verified && (
                   <div className="mt-2 text-xs border border-black bg-pink p-2">
-                    Check your inbox (or spam folder) for the verification link.{" "}
+                    {tr("Check your inbox (or spam folder) for the verification link.", "Cek kotak masuk (atau folder spam) untuk link verifikasi.")}{" "}
                     <button onClick={kirimVerifikasi} className="underline font-bold">
-                      Resend link
+                      {tr("Resend link", "Kirim ulang link")}
                     </button>
                   </div>
                 )}
                 <div className="text-sm text-neutral-600">{user.wa}</div>
 
-                <h3 className="text-xs font-bold tracking-widest mt-6 mb-2">MY ORDERS</h3>
+                <h3 className="text-xs font-bold tracking-widest mt-6 mb-2">{tr("MY ORDERS", "PESANAN SAYA")}</h3>
                 {riwayat === null || riwayat === "gagal" || !riwayat.length ? (
                   <p className="text-sm text-neutral-500 border border-dashed border-neutral-400 p-3">
                     {riwayat === null
-                      ? "Loading your orders…"
+                      ? tr("Loading your orders…", "Memuat pesananmu…")
                       : riwayat === "gagal"
-                      ? "Couldn't load your orders. Close and reopen this page to try again."
-                      : "No orders yet."}
-                    {riwayat?.length === 0 && !user.verified && " Verify your email to also see orders you placed without signing in."}
+                      ? tr("Couldn't load your orders. Close and reopen this page to try again.", "Pesananmu gagal dimuat. Tutup lalu buka lagi halaman ini.")
+                      : tr("No orders yet.", "Belum ada pesanan.")}
+                    {riwayat?.length === 0 && !user.verified && tr(" Verify your email to also see orders you placed without signing in.", " Verifikasi emailmu untuk melihat juga pesanan yang dibuat tanpa masuk akun.")}
                   </p>
                 ) : (
                   <ul className="border border-neutral-300 divide-y divide-neutral-200 max-h-80 overflow-y-auto">
@@ -1717,15 +1735,15 @@ function App() {
                       <li key={o.no} className="p-3 text-sm">
                         <div className="flex flex-wrap justify-between gap-x-3 font-bold">
                           <span>{o.no}</span>
-                          <span className={o.status === "Batal" ? "text-neutral-500" : ""}>{STATUS_PEMBELI[o.status] || o.status}</span>
+                          <span className={o.status === "Batal" ? "text-neutral-500" : ""}>{tr(STATUS_PEMBELI[o.status], o.status) || o.status}</span>
                         </div>
                         <div className="text-neutral-600 whitespace-pre-line">{o.pesanan}</div>
                         <div className="text-neutral-600">
-                          {new Date(o.waktu).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })} · {rp(o.total)}
+                          {new Date(o.waktu).toLocaleDateString(tr("en-GB", "id-ID"), { day: "numeric", month: "short", year: "numeric" })} · {rp(o.total)}
                         </div>
                         {o.resi && (
                           <div>
-                            {o.kurir}, tracking number: <b className="select-all">{o.resi}</b>
+                            {trData(o.kurir)}, {tr("tracking number", "nomor resi")}: <b className="select-all">{o.resi}</b>
                           </div>
                         )}
                       </li>
@@ -1734,7 +1752,7 @@ function App() {
                 )}
 
                 <h3 className="text-xs font-bold tracking-widest mt-6 mb-2">
-                  SAVED SHIPPING ADDRESS
+                  {tr("SAVED SHIPPING ADDRESS", "ALAMAT PENGIRIMAN TERSIMPAN")}
                 </h3>
                 {user.alamat ? (
                   <div className="border border-neutral-300 bg-white p-3 text-sm leading-relaxed">
@@ -1742,13 +1760,13 @@ function App() {
                     {user.kodePos}
                     <div className="mt-2">
                       <button onClick={hapusAlamat} className="text-xs underline text-neutral-600">
-                        Remove saved address
+                        {tr("Remove saved address", "Hapus alamat tersimpan")}
                       </button>
                     </div>
                   </div>
                 ) : (
                   <p className="text-sm text-neutral-500 border border-dashed border-neutral-400 p-3">
-                    No saved address yet. Your address will be saved at checkout (tick "Save this address to my account").
+                    {tr("No saved address yet. Your address will be saved at checkout (tick \"Save this address to my account\").", "Belum ada alamat tersimpan. Alamatmu akan disimpan saat checkout (centang \"Simpan alamat ini ke akun saya\").")}
                   </p>
                 )}
 
@@ -1760,7 +1778,7 @@ function App() {
                     onChange={(e) => togglePromo(e.target.checked)}
                   />
                   <span>
-                    Send me INYATIGA promos &amp; new product news by email/WhatsApp
+                    {tr("Send me INYATIGA promos & new product news by email/WhatsApp", "Kirimi saya promo dan kabar produk baru INYATIGA lewat email/WhatsApp")}
                   </span>
                 </label>
 
@@ -1769,19 +1787,19 @@ function App() {
                     onClick={() => setAkunOpen(false)}
                     className={`${BTN_PRIMARY}`}
                   >
-                    CONTINUE SHOPPING
+                    {tr("CONTINUE SHOPPING", "LANJUT BELANJA")}
                   </Btn>
                   <Btn onClick={logout} className="border border-black">
-                    SIGN OUT
+                    {tr("SIGN OUT", "KELUAR")}
                   </Btn>
                 </div>
               </div>
             ) : akunMode === "masuk" ? (
               <div className="grid md:grid-cols-2 gap-8">
                 <div>
-                  <h2 className="font-judul text-xl leading-tight">RETURNING CUSTOMERS</h2>
+                  <h2 className="font-judul text-xl leading-tight">{tr("RETURNING CUSTOMERS", "SUDAH PUNYA AKUN")}</h2>
                   <p className="text-sm text-neutral-600 mt-1">
-                    Sign in to check out faster with your saved address.
+                    {tr("Sign in to check out faster with your saved address.", "Masuk supaya checkout lebih cepat dengan alamat tersimpan.")}
                   </p>
                   <div className="space-y-3 mt-4">
                     <input
@@ -1796,7 +1814,7 @@ function App() {
                       className={inp}
                       type="password"
                       autoComplete="current-password"
-                      placeholder="Password"
+                      placeholder={tr("Password", "Kata sandi")}
                       value={af.pass}
                       onChange={(e) => setAf({ ...af, pass: e.target.value })}
                       onKeyDown={(e) => e.key === "Enter" && submitAkun()}
@@ -1808,7 +1826,7 @@ function App() {
                     disabled={abusy}
                     className={`w-full mt-4 ${BTN_PRIMARY}`}
                   >
-                    {abusy ? "PROCESSING…" : "SIGN IN"}
+                    {abusy ? tr("PROCESSING…", "MEMPROSES…") : tr("SIGN IN", "MASUK")}
                   </Btn>
                   <button
                     onClick={() => {
@@ -1817,16 +1835,16 @@ function App() {
                     }}
                     className="text-sm underline mt-3"
                   >
-                    Forgot password?
+                    {tr("Forgot password?", "Lupa kata sandi?")}
                   </button>
                 </div>
                 <div className="md:border-l md:border-neutral-300 md:pl-8">
-                  <h2 className="font-judul text-xl leading-tight">NEW CUSTOMERS</h2>
+                  <h2 className="font-judul text-xl leading-tight">{tr("NEW CUSTOMERS", "PELANGGAN BARU")}</h2>
                   <p className="text-sm text-neutral-700 mt-1">
-                    Sign up to save your shipping details for a quick checkout in the future.
+                    {tr("Sign up to save your shipping details for a quick checkout in the future.", "Daftar untuk menyimpan data pengirimanmu, supaya checkout berikutnya lebih cepat.")}
                   </p>
                   <p className="text-sm text-neutral-500 mt-2">
-                    Sign up free with your email. Your shipping address is saved, so next time checkout is just a click.
+                    {tr("Sign up free with your email. Your shipping address is saved, so next time checkout is just a click.", "Daftar gratis dengan emailmu. Alamat pengirimanmu tersimpan, jadi checkout berikutnya tinggal klik.")}
                   </p>
                   <Btn
                     onClick={() => {
@@ -1835,21 +1853,21 @@ function App() {
                     }}
                     className="w-full mt-4 border border-black"
                   >
-                    CREATE ACCOUNT
+                    {tr("CREATE ACCOUNT", "BUAT AKUN")}
                   </Btn>
                 </div>
               </div>
             ) : akunMode === "daftar" ? (
               <div className="max-w-md">
-                <h2 className="font-judul text-xl leading-tight">NEW CUSTOMERS</h2>
+                <h2 className="font-judul text-xl leading-tight">{tr("NEW CUSTOMERS", "PELANGGAN BARU")}</h2>
                 <p className="text-sm text-neutral-600 mt-1">
-                  Sign up to save your shipping details for a quick checkout in the future.
+                  {tr("Sign up to save your shipping details for a quick checkout in the future.", "Daftar untuk menyimpan data pengirimanmu, supaya checkout berikutnya lebih cepat.")}
                 </p>
                 <div className="space-y-3 mt-4">
                   <input
                     className={inp}
                     autoComplete="name"
-                    placeholder="Full name"
+                    placeholder={tr("Full name", "Nama lengkap")}
                     value={af.nama}
                     onChange={(e) => setAf({ ...af, nama: e.target.value })}
                   />
@@ -1865,7 +1883,7 @@ function App() {
                     className={inp}
                     inputMode="tel"
                     autoComplete="tel"
-                    placeholder="WhatsApp number"
+                    placeholder={tr("WhatsApp number", "Nomor WhatsApp")}
                     value={af.wa}
                     onChange={(e) => setAf({ ...af, wa: e.target.value })}
                   />
@@ -1873,7 +1891,7 @@ function App() {
                     className={inp}
                     type="password"
                     autoComplete="new-password"
-                    placeholder="Password (min. 8 characters)"
+                    placeholder={tr("Password (min. 8 characters)", "Kata sandi (minimal 8 karakter)")}
                     value={af.pass}
                     onChange={(e) => setAf({ ...af, pass: e.target.value })}
                   />
@@ -1881,7 +1899,7 @@ function App() {
                     className={inp}
                     type="password"
                     autoComplete="new-password"
-                    placeholder="Repeat password"
+                    placeholder={tr("Repeat password", "Ulangi kata sandi")}
                     value={af.pass2}
                     onChange={(e) => setAf({ ...af, pass2: e.target.value })}
                     onKeyDown={(e) => e.key === "Enter" && submitAkun()}
@@ -1895,29 +1913,29 @@ function App() {
                     onChange={(e) => setAf({ ...af, promo: e.target.checked })}
                   />
                   <span>
-                    (Optional) I'd like to receive INYATIGA promos &amp; new product news by email/WhatsApp. Unsubscribe anytime.
+                    {tr("(Optional) I'd like to receive INYATIGA promos & new product news by email/WhatsApp. Unsubscribe anytime.", "(Opsional) Saya mau menerima promo dan kabar produk baru INYATIGA lewat email/WhatsApp. Bisa berhenti kapan saja.")}
                   </span>
                 </label>
                 <p className="text-xs text-neutral-500 mt-3">
-                  By signing up, you agree to the{" "}
+                  {tr("By signing up, you agree to the", "Dengan mendaftar, kamu menyetujui")}{" "}
                   <a
                     href="/syarat-ketentuan"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="underline font-bold"
                   >
-                    Terms &amp; Conditions
+                    {tr("Terms & Conditions", "Syarat & Ketentuan")}
                   </a>{" "}
-                  and the{" "}
+                  {tr("and the", "dan")}{" "}
                   <a
                     href="/syarat-ketentuan#privasi"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="underline font-bold"
                   >
-                    Privacy Policy
+                    {tr("Privacy Policy", "Kebijakan Privasi")}
                   </a>{" "}
-                  of INYATIGA. Your password is stored hashed, so we can't read it.
+                  {tr("of INYATIGA. Your password is stored hashed, so we can't read it.", "INYATIGA. Kata sandimu disimpan dalam bentuk acak (hash), jadi kami tidak bisa membacanya.")}
                 </p>
                 {aerr && <p className="text-sm text-red-700 mt-3">{aerr}</p>}
                 <Btn
@@ -1925,7 +1943,7 @@ function App() {
                   disabled={abusy}
                   className={`w-full mt-4 ${BTN_PRIMARY}`}
                 >
-                  {abusy ? "PROCESSING…" : "SIGN UP"}
+                  {abusy ? tr("PROCESSING…", "MEMPROSES…") : tr("SIGN UP", "DAFTAR")}
                 </Btn>
                 <button
                   onClick={() => {
@@ -1934,18 +1952,18 @@ function App() {
                   }}
                   className="text-sm underline mt-3"
                 >
-                  Already have an account? Sign in
+                  {tr("Already have an account? Sign in", "Sudah punya akun? Masuk")}
                 </button>
               </div>
             ) : (
               <div className="max-w-md">
                 <h2 className="font-judul text-xl leading-tight">
-                  {akunMode === "lupa" ? "FORGOT PASSWORD" : "SET A NEW PASSWORD"}
+                  {akunMode === "lupa" ? tr("FORGOT PASSWORD", "LUPA KATA SANDI") : tr("SET A NEW PASSWORD", "BUAT KATA SANDI BARU")}
                 </h2>
                 <p className="text-sm text-neutral-600 mt-1">
                   {akunMode === "lupa"
-                    ? "Enter your account email and we'll send you a 6-digit code."
-                    : "Enter the code from your email and your new password."}
+                    ? tr("Enter your account email and we'll send you a 6-digit code.", "Masukkan email akunmu, nanti kami kirim kode 6 angka.")
+                    : tr("Enter the code from your email and your new password.", "Masukkan kode dari emailmu dan kata sandi yang baru.")}
                 </p>
                 {ainfo && <p className="text-sm text-magenta-tua font-bold mt-3">{ainfo}</p>}
                 <div className="space-y-3 mt-4">
@@ -1963,7 +1981,7 @@ function App() {
                         className={inp}
                         inputMode="numeric"
                         maxLength={6}
-                        placeholder="6-digit code"
+                        placeholder={tr("6-digit code", "Kode 6 angka")}
                         value={af.kode}
                         onChange={(e) =>
                           setAf({ ...af, kode: e.target.value.replace(/\D/g, "").slice(0, 6) })
@@ -1973,7 +1991,7 @@ function App() {
                         className={inp}
                         type="password"
                         autoComplete="new-password"
-                        placeholder="New password (min. 8 characters)"
+                        placeholder={tr("New password (min. 8 characters)", "Kata sandi baru (minimal 8 karakter)")}
                         value={af.pass}
                         onChange={(e) => setAf({ ...af, pass: e.target.value })}
                       />
@@ -1981,7 +1999,7 @@ function App() {
                         className={inp}
                         type="password"
                         autoComplete="new-password"
-                        placeholder="Repeat new password"
+                        placeholder={tr("Repeat new password", "Ulangi kata sandi baru")}
                         value={af.pass2}
                         onChange={(e) => setAf({ ...af, pass2: e.target.value })}
                       />
@@ -1994,7 +2012,7 @@ function App() {
                   disabled={abusy}
                   className={`w-full mt-4 ${BTN_PRIMARY}`}
                 >
-                  {abusy ? "PROCESSING…" : akunMode === "lupa" ? "SEND CODE" : "SAVE PASSWORD"}
+                  {abusy ? tr("PROCESSING…", "MEMPROSES…") : akunMode === "lupa" ? tr("SEND CODE", "KIRIM KODE") : tr("SAVE PASSWORD", "SIMPAN KATA SANDI")}
                 </Btn>
                 <button
                   onClick={() => {
@@ -2004,7 +2022,7 @@ function App() {
                   }}
                   className="text-sm underline mt-3"
                 >
-                  Back to sign in
+                  {tr("Back to sign in", "Kembali ke halaman masuk")}
                 </button>
               </div>
             )}
@@ -2023,45 +2041,45 @@ function App() {
                     Checkout
                   </h2>
                   <button onClick={closeAll} className="text-sm underline">
-                    Back
+                    {tr("Back", "Kembali")}
                   </button>
                 </div>
                 {user ? (
                   <div className="mb-5 border border-neutral-300 bg-white p-3 text-sm flex flex-wrap items-center justify-between gap-2">
                     <span>
-                      Signed in as <b>{user.email}</b>
+                      {tr("Signed in as", "Masuk sebagai")} <b>{user.email}</b>
                     </span>
                     {user.alamat && (
                       <button
                         onClick={() => applyProfile(user, true)}
                         className="underline font-bold"
                       >
-                        Use saved address
+                        {tr("Use saved address", "Pakai alamat tersimpan")}
                       </button>
                     )}
                   </div>
                 ) : (
                   <div className="mb-5 border border-dashed border-neutral-400 p-3 text-sm">
-                    <b>Have an account?</b>{" "}
+                    <b>{tr("Have an account?", "Sudah punya akun?")}</b>{" "}
                     <button onClick={() => openAkun("masuk")} className="underline">
-                      Sign in
+                      {tr("Sign in", "Masuk")}
                     </button>{" "}
-                    to fill in your details automatically. <b>New customer?</b>{" "}
+                    {tr("to fill in your details automatically.", "supaya datamu terisi otomatis.")} <b>{tr("New customer?", "Pelanggan baru?")}</b>{" "}
                     <button onClick={() => openAkun("daftar")} className="underline">
-                      Sign up
+                      {tr("Sign up", "Daftar")}
                     </button>{" "}
-                    to save your address for next time.
+                    {tr("to save your address for next time.", "untuk menyimpan alamatmu.")}
                   </div>
                 )}
                 <h3 className="text-xs font-bold tracking-widest mb-3">
-                  YOUR ORDER ({count})
+                  {tr("YOUR ORDER", "PESANANMU")} ({count})
                 </h3>
                 <div className="border border-neutral-300 bg-white divide-y divide-neutral-200">
                   {barisCart.length === 0 && (
                     <div className="p-4 text-sm text-neutral-500 text-center">
-                      Your cart is empty.{" "}
+                      {tr("Your cart is empty.", "Keranjangmu masih kosong.")}{" "}
                       <button onClick={closeAll} className="underline font-bold">
-                        Continue shopping
+                        {tr("Continue shopping", "Lanjut belanja")}
                       </button>
                     </div>
                   )}
@@ -2075,13 +2093,13 @@ function App() {
                       <div className="isi-baris flex-1 min-w-0">
                         <div className="text-sm font-bold leading-snug">{i.name}</div>
                         <div className="text-xs text-neutral-500 mt-0.5">
-                          Size: {i.size} · {rp(i.price)}
+                          {tr("Size", "Ukuran")}: {trData(i.size)} · {rp(i.price)}
                         </div>
                         {i.qty > left(i.id, i.size) && (
                           <div className="text-xs text-red-700 font-bold mt-1">
                             {left(i.id, i.size) <= 0
-                              ? "Sold out. Remove it from your order."
-                              : `Only ${left(i.id, i.size)} left. Reduce the quantity.`}
+                              ? tr("Sold out. Remove it from your order.", "Habis. Hapus dari pesananmu.")
+                              : tr(`Only ${left(i.id, i.size)} left. Reduce the quantity.`, `Tinggal ${left(i.id, i.size)}. Kurangi jumlahnya.`)}
                           </div>
                         )}
                         <KendaliJumlah
@@ -2101,24 +2119,24 @@ function App() {
                 </div>
 
                 <div className="mt-3 border border-neutral-300 bg-white p-3">
-                  <div className="text-xs font-bold tracking-widest mb-2">VOUCHER CODE</div>
+                  <div className="text-xs font-bold tracking-widest mb-2">{tr("VOUCHER CODE", "KODE VOUCHER")}</div>
                   {voucher ? (
                     <div className="flex items-center justify-between gap-3 text-sm">
                       <div>
-                        <b>{voucher.kode}</b> applied. You save <b>{rp(voucher.diskon)}</b>
+                        <b>{voucher.kode}</b> {tr("applied. You save", "terpasang. Kamu hemat")} <b>{rp(voucher.diskon)}</b>
                         {voucher.deskripsi && (
                           <div className="text-xs text-neutral-500">{voucher.deskripsi}</div>
                         )}
                       </div>
                       <button onClick={lepasVoucher} className="text-xs underline shrink-0">
-                        Remove
+                        {tr("Remove", "Hapus")}
                       </button>
                     </div>
                   ) : (
                     <div className="flex gap-2">
                       <input
                         className={`${inp} min-w-0 uppercase`}
-                        placeholder="Enter voucher code"
+                        placeholder={tr("Enter voucher code", "Masukkan kode voucher")}
                         autoCapitalize="characters"
                         value={vInput}
                         onChange={(e) => {
@@ -2132,7 +2150,7 @@ function App() {
                         disabled={vBusy || !cart.length}
                         className={`font-bold ${BTN_OUTLINE} shrink-0`}
                       >
-                        {vBusy ? "…" : "APPLY"}
+                        {vBusy ? "…" : tr("APPLY", "PAKAI")}
                       </Btn>
                     </div>
                   )}
@@ -2143,13 +2161,13 @@ function App() {
                 </div>
 
                 <h3 className="text-xs font-bold tracking-widest mt-8 mb-3">
-                  CONTACT DETAILS
+                  {tr("CONTACT DETAILS", "DATA KONTAK")}
                 </h3>
                 <div className="space-y-3">
                   <div>
                     <input
                       className={inp}
-                      placeholder="Full name"
+                      placeholder={tr("Full name", "Nama lengkap")}
                       value={form.nama}
                       onChange={(e) =>
                         setForm({ ...form, nama: e.target.value })
@@ -2163,7 +2181,7 @@ function App() {
                     <input
                       className={inp}
                       inputMode="tel"
-                      placeholder="WhatsApp number"
+                      placeholder={tr("WhatsApp number", "Nomor WhatsApp")}
                       value={form.wa}
                       onChange={(e) =>
                         setForm({ ...form, wa: e.target.value })
@@ -2182,7 +2200,7 @@ function App() {
                       placeholder={
                         user
                           ? "Email"
-                          : "Email (optional, for order confirmation)"
+                          : tr("Email (optional, for order confirmation)", "Email (opsional, untuk konfirmasi pesanan)")
                       }
                       value={user ? user.email : form.email}
                       readOnly={!!user}
@@ -2195,11 +2213,11 @@ function App() {
                 </div>
 
                 <h3 className="text-xs font-bold tracking-widest mt-8 mb-3">
-                  SHIPPING ADDRESS
+                  {tr("SHIPPING ADDRESS", "ALAMAT PENGIRIMAN")}
                 </h3>
                 {provManual && (
                   <p className="text-xs text-neutral-600 bg-neutral-100 p-3 mb-3">
-                    The region list couldn't load (check your connection). Select a province, then type the city and district manually.
+                    {tr("The region list couldn't load (check your connection). Select a province, then type the city and district manually.", "Daftar wilayah gagal dimuat (cek koneksimu). Pilih provinsi, lalu ketik kota dan kecamatannya.")}
                   </p>
                 )}
                 <div className="space-y-3">
@@ -2207,7 +2225,7 @@ function App() {
                     <textarea
                       rows="3"
                       className={inp}
-                      placeholder="Shipping address (street, house number, RT/RW, landmark)"
+                      placeholder={tr("Shipping address (street, house number, RT/RW, landmark)", "Alamat pengiriman (jalan, nomor rumah, RT/RW, patokan)")}
                       value={form.alamat}
                       onChange={(e) =>
                         setForm({ ...form, alamat: e.target.value })
@@ -2224,10 +2242,10 @@ function App() {
                       value={loc.prov ? optKey(loc.prov) : ""}
                       onChange={onProv}
                       disabled={provs.loading}
-                      aria-label="Province"
+                      aria-label={tr("Province", "Provinsi")}
                     >
                       <option value="">
-                        {provs.loading ? "Loading provinces..." : "Select province"}
+                        {provs.loading ? tr("Loading provinces...", "Memuat provinsi...") : tr("Select province", "Pilih provinsi")}
                       </option>
                       {provList.map((o) => (
                         <option key={optKey(o)} value={optKey(o)}>
@@ -2244,7 +2262,7 @@ function App() {
                     {kotaManual ? (
                       <input
                         className={inp}
-                        placeholder="City / Regency"
+                        placeholder={tr("City / Regency", "Kota / Kabupaten")}
                         disabled={!loc.prov}
                         value={loc.kota?.name || ""}
                         onChange={(e) =>
@@ -2260,14 +2278,14 @@ function App() {
                         value={loc.kota ? optKey(loc.kota) : ""}
                         onChange={onKota}
                         disabled={!loc.prov || kotas.loading}
-                        aria-label="City or Regency"
+                        aria-label={tr("City or Regency", "Kota atau Kabupaten")}
                       >
                         <option value="">
                           {!loc.prov
-                            ? "Select a province first"
+                            ? tr("Select a province first", "Pilih provinsi dulu")
                             : kotas.loading
-                              ? "Loading cities..."
-                              : "Select city / regency"}
+                              ? tr("Loading cities...", "Memuat kota...")
+                              : tr("Select city / regency", "Pilih kota / kabupaten")}
                         </option>
                         {kotas.data.map((o) => (
                           <option key={optKey(o)} value={optKey(o)}>
@@ -2285,7 +2303,7 @@ function App() {
                     {kecManual ? (
                       <input
                         className={inp}
-                        placeholder="District"
+                        placeholder={tr("District", "Kecamatan")}
                         disabled={!loc.kota?.name?.trim()}
                         value={loc.kec?.name || ""}
                         onChange={(e) =>
@@ -2301,14 +2319,14 @@ function App() {
                         value={loc.kec ? optKey(loc.kec) : ""}
                         onChange={onKec}
                         disabled={!loc.kota || kecs.loading}
-                        aria-label="District"
+                        aria-label={tr("District", "Kecamatan")}
                       >
                         <option value="">
                           {!loc.kota
-                            ? "Select a city first"
+                            ? tr("Select a city first", "Pilih kota dulu")
                             : kecs.loading
-                              ? "Loading districts..."
-                              : "Select district"}
+                              ? tr("Loading districts...", "Memuat kecamatan...")
+                              : tr("Select district", "Pilih kecamatan")}
                         </option>
                         {kecs.data.map((o) => (
                           <option key={optKey(o)} value={optKey(o)}>
@@ -2327,7 +2345,7 @@ function App() {
                       className={inp}
                       inputMode="numeric"
                       maxLength={5}
-                      placeholder="Postal code (5 digits)"
+                      placeholder={tr("Postal code (5 digits)", "Kode pos (5 angka)")}
                       value={form.kodePos}
                       onChange={(e) =>
                         setForm({
@@ -2350,21 +2368,23 @@ function App() {
                       checked={saveAddr}
                       onChange={(e) => setSaveAddr(e.target.checked)}
                     />
-                    <span>Save this address to my account for next time</span>
+                    <span>{tr("Save this address to my account for next time", "Simpan alamat ini ke akun saya")}</span>
                   </label>
                 )}
                 <h3 className="text-xs font-bold tracking-widest mt-8 mb-3">
-                  SHIPPING METHOD
+                  {tr("SHIPPING METHOD", "METODE PENGIRIMAN")}
                 </h3>
                 <div className="space-y-2">
                     {!addressReady ? (
                       <p className="text-sm text-neutral-500 border border-dashed border-neutral-400 p-4">
-                        Select your province, city, and district to see shipping rates to your address.
+                        {tr("Select your province, city, and district to see shipping rates to your address.", "Pilih provinsi, kota, dan kecamatan untuk melihat ongkir ke alamatmu.")}
                       </p>
                     ) : (
                       <p className="text-xs text-neutral-500">
-                        Package weight ± {(totalWeight / 1000).toFixed(2)} kg (billed as{" "}
-                        {billableKg} kg). Rates are estimates; if the courier's official rate differs, our admin will confirm via WhatsApp.
+                        {tr(
+                          `Package weight ± ${(totalWeight / 1000).toFixed(2)} kg (billed as ${billableKg} kg). Rates are estimates; if the courier's official rate differs, our admin will confirm via WhatsApp.`,
+                          `Berat paket ± ${(totalWeight / 1000).toFixed(2).replace(".", ",")} kg (dihitung ${billableKg} kg). Tarif ini perkiraan; kalau tarif resmi kurir berbeda, admin akan mengonfirmasi lewat WhatsApp.`
+                        )}
                       </p>
                     )}
                     {options.map((c) => (
@@ -2387,14 +2407,14 @@ function App() {
                             onChange={() => setCourier(c.id)}
                           />
                           <span className="text-sm">
-                            <b>{c.label}</b>
+                            <b>{trData(c.label)}</b>
                             <br />
                             <span className="text-xs text-neutral-500">
                               {!c.available
-                                ? c.note
+                                ? trData(c.note)
                                 : c.pickup
-                                  ? c.est
-                                  : `Est. ${c.est}`}
+                                  ? trData(c.est)
+                                  : `Est. ${trData(c.est)}`}
                             </span>
                           </span>
                         </span>
@@ -2402,7 +2422,7 @@ function App() {
                           <span className="text-sm font-bold text-right">
                             Rp0
                             <span className="block text-[11px] font-bold text-magenta-tua">
-                              NO SHIPPING FEE
+                              {tr("NO SHIPPING FEE", "TANPA ONGKIR")}
                             </span>
                           </span>
                         )}
@@ -2416,12 +2436,12 @@ function App() {
                             {biaya.free ? "Rp0" : rp(c.fee)}
                             {biaya.free ? (
                               <span className="block text-[11px] font-bold text-magenta-tua">
-                                FREE SHIPPING
+                                {tr("FREE SHIPPING", "GRATIS ONGKIR")}
                               </span>
                             ) : (
                               c.subsidy > 0 && (
                                 <span className="block text-[11px] font-bold text-magenta-tua">
-                                  Subsidy {rp(c.subsidy)}
+                                  {tr("Subsidy", "Subsidi")} {rp(c.subsidy)}
                                 </span>
                               )
                             )}
@@ -2431,7 +2451,7 @@ function App() {
                     ))}
                     {isPickup && (
                       <p className="text-xs border border-black bg-pink p-3">
-                        A shipping address isn't required for Store Pickup. Once your order is confirmed, our admin will send the pickup address and time via WhatsApp.
+                        {tr("A shipping address isn't required for Store Pickup. Once your order is confirmed, our admin will send the pickup address and time via WhatsApp.", "Alamat pengiriman tidak perlu diisi untuk Ambil di Toko. Setelah pesananmu dikonfirmasi, admin akan mengirim alamat dan waktu pengambilan lewat WhatsApp.")}
                       </p>
                     )}
                 </div>
@@ -2440,12 +2460,12 @@ function App() {
                 )}
 
                 <h3 className="text-xs font-bold tracking-widest mt-8 mb-3">
-                  PAYMENT METHOD
+                  {tr("PAYMENT METHOD", "METODE PEMBAYARAN")}
                 </h3>
                 <div className="space-y-2">
                   {[
-                    ["qris", "QRIS (Instant Scan)"],
-                    ["bank", "Manual bank transfer"],
+                    ["qris", tr("QRIS (Instant Scan)", "QRIS (tinggal pindai)")],
+                    ["bank", tr("Manual bank transfer", "Transfer bank manual")],
                   ].map(([k, l]) => (
                     <label
                       key={k}
@@ -2472,11 +2492,11 @@ function App() {
                       <QrisDinamis amount={total} />
                     ) : (
                       <div className="mx-auto w-full max-w-[320px] aspect-square flex items-center justify-center border border-dashed border-neutral-300 text-xs text-neutral-500 px-6">
-                        Your QR code appears here once your total is ready.
+                        {tr("Your QR code appears here once your total is ready.", "Kode QR muncul di sini setelah totalnya siap.")}
                       </div>
                     )}
                     <div className="mt-3 text-sm font-bold">
-                      Scan to pay {QRIS_NAMA}
+                      {tr("Scan to pay", "Pindai untuk membayar ke")} {QRIS_NAMA}
                     </div>
                     <div className="text-2xl font-black mt-1">
                       {siapBayar ? rp(total) : "—"}
@@ -2484,21 +2504,22 @@ function App() {
                     {siapBayar && <KodeUnikNote kode={biaya.kode} />}
                     {!siapBayar && (
                       <p className="text-xs text-neutral-500">
-                        Complete your address and choose a courier (or Store Pickup) to see the total.
+                        {tr("Complete your address and choose a courier (or Store Pickup) to see the total.", "Lengkapi alamat dan pilih kurir (atau Ambil di Toko) untuk melihat totalnya.")}
                       </p>
                     )}
                     <ol className="text-xs text-neutral-600 mt-3 text-left list-decimal pl-5 space-y-1">
                       <li>
-                        Open an e-wallet or mobile banking app that supports QRIS.
+                        {tr("Open an e-wallet or mobile banking app that supports QRIS.", "Buka aplikasi e-wallet atau mobile banking yang mendukung QRIS.")}
                       </li>
                       <li>
-                        Scan the QR code above (or upload the saved image) and check that the merchant name is <b>{QRIS_NAMA}</b>.
+                        {tr("Scan the QR code above (or upload the saved image) and check that the merchant name is", "Pindai kode QR di atas (atau unggah gambar yang disimpan) dan pastikan nama merchant-nya")} <b>{QRIS_NAMA}</b>.
                       </li>
                       <li>
-                        The amount is filled in automatically. Check that it matches the total above (<b>{rp(total)}</b>). If your app asks you to type the amount, enter it exactly.
+                        {tr("The amount is filled in automatically. Check that it matches the total above", "Nominalnya terisi otomatis. Pastikan sama dengan total di atas")} (<b>{rp(total)}</b>).{" "}
+                        {tr("If your app asks you to type the amount, enter it exactly.", "Kalau aplikasimu meminta nominal diketik, masukkan persis sama.")}
                       </li>
                       <li>
-                        Save your proof of payment, then send it on WhatsApp after confirming your order.
+                        {tr("Save your proof of payment, then send it on WhatsApp after confirming your order.", "Simpan bukti pembayarannya, lalu kirim lewat WhatsApp setelah pesananmu dikonfirmasi.")}
                       </li>
                     </ol>
 
@@ -2509,7 +2530,7 @@ function App() {
                     <div className="text-xs text-neutral-500">Bank</div>
                     <div className="font-bold">{toko.bank.bank}</div>
                     <div className="text-xs text-neutral-500 mt-3">
-                      Account number
+                      {tr("Account number", "Nomor rekening")}
                     </div>
                     <div className="flex items-center justify-between gap-3">
                       <div className="text-2xl font-black tracking-wider">
@@ -2524,16 +2545,16 @@ function App() {
                             : "border-neutral-400"
                         }`}
                       >
-                        {copied ? "Copied!" : "Copy account number"}
+                        {copied ? tr("Copied!", "Tersalin!") : tr("Copy account number", "Salin nomor rekening")}
                       </button>
                     </div>
                     <div className="text-xs text-neutral-500 mt-3">
-                      Account name
+                      {tr("Account name", "Nama rekening")}
                     </div>
                     <div className="font-bold">{toko.bank.nama}</div>
                     <div className="mt-4 pt-3 border-t border-neutral-200 text-sm">
-                      Transfer total:{" "}
-                      <b>{siapBayar ? rp(total) : "— (complete your address first)"}</b>
+                      {tr("Transfer total:", "Total transfer:")}{" "}
+                      <b>{siapBayar ? rp(total) : tr("— (complete your address first)", "— (lengkapi alamat dulu)")}</b>
                     </div>
                     {siapBayar && <KodeUnikNote kode={biaya.kode} />}
                   </div>
@@ -2543,7 +2564,7 @@ function App() {
                   {cart.map((i) => (
                     <div key={i.key} className="flex justify-between gap-3">
                       <span>
-                        {i.name} ({i.size}) ×{i.qty}
+                        {i.name} ({trData(i.size)}) ×{i.qty}
                       </span>
                       <span>{rp(i.price * i.qty)}</span>
                     </div>
@@ -2561,26 +2582,26 @@ function App() {
                   {selectedCourier ? (
                     <>
                       <div className="flex justify-between">
-                        <span>Shipping ({selectedCourier.label})</span>
+                        <span>{tr("Shipping", "Ongkir")} ({trData(selectedCourier.label)})</span>
                         <span>{rp(selectedCourier.base)}</span>
                       </div>
                       {biaya.subsidy > 0 && (
                         <div className="flex justify-between text-magenta-tua font-bold">
-                          <span>{biaya.free ? "Free shipping" : "Shipping subsidy"}</span>
+                          <span>{biaya.free ? tr("Free shipping", "Gratis ongkir") : tr("Shipping subsidy", "Subsidi ongkir")}</span>
                           <span>−{rp(biaya.subsidy)}</span>
                         </div>
                       )}
                       {biaya.kode > 0 && (
                         <div className="flex justify-between">
-                          <span>Unique payment code</span>
+                          <span>{tr("Unique payment code", "Kode unik pembayaran")}</span>
                           <span>+{rp(biaya.kode)}</span>
                         </div>
                       )}
                     </>
                   ) : (
                     <div className="flex justify-between text-neutral-500">
-                      <span>Shipping</span>
-                      <span>Select an address first</span>
+                      <span>{tr("Shipping", "Ongkir")}</span>
+                      <span>{tr("Select an address first", "Pilih alamat dulu")}</span>
                     </div>
                   )}
                   <div className="flex justify-between font-black text-lg pt-1">
@@ -2589,16 +2610,16 @@ function App() {
                   </div>
                 </div>
                 <p className="text-xs text-neutral-500 mt-4">
-                  By clicking Confirm Order, you agree to the{" "}
+                  {tr("By clicking Confirm Order, you agree to the", "Dengan menekan Konfirmasi Pesanan, kamu menyetujui")}{" "}
                   <a
                     href="/syarat-ketentuan"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="underline font-bold text-neutral-700"
                   >
-                    Terms &amp; Conditions
+                    {tr("Terms & Conditions", "Syarat & Ketentuan")}
                   </a>{" "}
-                  of INYATIGA, including paying the exact amount with the unique code.
+                  {tr("of INYATIGA, including paying the exact amount with the unique code.", "INYATIGA, termasuk membayar persis sesuai total dengan kode unik.")}
                 </p>
                 {errs.stok && (
                   <p className="text-sm text-red-700 mt-4 font-bold">{errs.stok}</p>
@@ -2609,39 +2630,40 @@ function App() {
                   className={`w-full mt-6 ${BTN_PRIMARY}`}
                 >
                   {checking
-                    ? "PLACING ORDER…"
+                    ? tr("PLACING ORDER…", "MENGIRIM PESANAN…")
                     : vBusy
-                      ? "APPLYING VOUCHER…"
-                      : "CONFIRM ORDER"}
+                      ? tr("APPLYING VOUCHER…", "MENGECEK VOUCHER…")
+                      : tr("CONFIRM ORDER", "KONFIRMASI PESANAN")}
                 </Btn>
               </>
             ) : (
               <div className="py-6">
                 <div className="text-xs tracking-[0.3em] text-neutral-500">
-                  ORDER RECEIVED
+                  {tr("ORDER RECEIVED", "PESANAN DITERIMA")}
                 </div>
                 <h2 className="font-judul text-3xl leading-tight mt-1">{order.no}</h2>
                 <p className="text-sm text-neutral-600 mt-2">
-                  Thank you, {order.form.nama}! Complete your payment and send the proof on WhatsApp so we can process your order.
+                  {tr("Thank you", "Terima kasih")}, {order.form.nama}!{" "}
+                  {tr("Complete your payment and send the proof on WhatsApp so we can process your order.", "Selesaikan pembayaranmu dan kirim buktinya lewat WhatsApp supaya pesananmu bisa kami proses.")}
                   {(user?.email || order.form.email) &&
-                    ` Order details were also sent to ${user?.email || order.form.email}.`}
+                    tr(` Order details were also sent to ${user?.email || order.form.email}.`, ` Rincian pesanan juga dikirim ke ${user?.email || order.form.email}.`)}
                 </p>
                 <div className="bg-white border border-neutral-300 p-4 mt-5 text-sm space-y-1">
                   {order.items.map((i) => (
                     <div key={i.key} className="flex justify-between gap-3">
                       <span>
-                        {i.name} ({i.size}) ×{i.qty}
+                        {i.name} ({trData(i.size)}) ×{i.qty}
                       </span>
                       <span>{rp(i.price * i.qty)}</span>
                     </div>
                   ))}
                   <div className="flex justify-between pt-2 border-t border-neutral-200">
-                    <span>Shipping ({order.courier})</span>
+                    <span>{tr("Shipping", "Ongkir")} ({trData(order.courier)})</span>
                     <span>{rp(order.ongkirBase)}</span>
                   </div>
                   {order.subsidy > 0 && (
                     <div className="flex justify-between text-magenta-tua font-bold">
-                      <span>{order.gratisOngkir ? "Free shipping" : "Shipping subsidy"}</span>
+                      <span>{order.gratisOngkir ? tr("Free shipping", "Gratis ongkir") : tr("Shipping subsidy", "Subsidi ongkir")}</span>
                       <span>−{rp(order.subsidy)}</span>
                     </div>
                   )}
@@ -2653,30 +2675,31 @@ function App() {
                   )}
                   {order.kodeUnik > 0 && (
                     <div className="flex justify-between">
-                      <span>Unique payment code</span>
+                      <span>{tr("Unique payment code", "Kode unik pembayaran")}</span>
                       <span>+{rp(order.kodeUnik)}</span>
                     </div>
                   )}
                   <div className="text-xs text-neutral-500 pt-1">
                     {order.pickup ? (
                       <>
-                        <b className="text-black">Store Pickup.</b> Our admin will confirm the pickup address and time via WhatsApp.
+                        <b className="text-black">{tr("Store Pickup.", "Ambil di Toko.")}</b>{" "}
+                        {tr("Our admin will confirm the pickup address and time via WhatsApp.", "Admin akan mengonfirmasi alamat dan waktu pengambilan lewat WhatsApp.")}
                       </>
                     ) : (
                       <>
-                        Ship to: {order.form.alamat}, {order.alamatLengkap.kecamatan},{" "}
+                        {tr("Ship to", "Dikirim ke")}: {order.form.alamat}, {order.alamatLengkap.kecamatan},{" "}
                         {order.alamatLengkap.kota}, {order.alamatLengkap.provinsi}{" "}
                         {order.form.kodePos}
                       </>
                     )}
                   </div>
                   <div className="flex justify-between font-black text-lg">
-                    <span>Total to pay</span>
+                    <span>{tr("Total to pay", "Total bayar")}</span>
                     <span>{rp(order.total)}</span>
                   </div>
                   <KodeUnikNote kode={order.kodeUnik} />
                   <div className="text-xs text-neutral-500 pt-1">
-                    Method:{" "}
+                    {tr("Method", "Metode")}:{" "}
                     {order.pay === "qris"
                       ? "QRIS"
                       : `Transfer ${order.bank.bank} ${order.bank.no} a.n. ${order.bank.nama}`}
@@ -2688,14 +2711,14 @@ function App() {
                   rel="noopener noreferrer"
                   className={`block text-center mt-6 px-5 py-3 text-sm ${BTN_PRIMARY}`}
                 >
-                  SEND PROOF OF PAYMENT ON WHATSAPP
+                  {tr("SEND PROOF OF PAYMENT ON WHATSAPP", "KIRIM BUKTI PEMBAYARAN LEWAT WHATSAPP")}
                 </a>
                 <button
                   type="button"
                   onClick={closeAll}
                   className="block mx-auto mt-4 text-sm underline"
                 >
-                  Back to shop
+                  {tr("Back to shop", "Kembali ke toko")}
                 </button>
               </div>
             )}

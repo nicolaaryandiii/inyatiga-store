@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { tr } from "./bahasa.js";
 import "./pembuka.css";
 
 // Pembuka beranda: anggrek hitam Kalimantan mekar dari huruf ASCII,
@@ -72,10 +73,10 @@ export default function Pembuka() {
           ref={kanvas}
           onClick={ulang}
           role="img"
-          aria-label="A black orchid of Kalimantan blooming, drawn with the letters of INYA"
+          aria-label={tr("A black orchid of Kalimantan blooming, drawn with the letters of INYA", "Anggrek hitam Kalimantan yang sedang mekar, digambar dengan huruf INYA")}
         />
         {bergerak && (
-          <button className="pembuka-jeda" onClick={jeda} aria-label={diam ? "Play the flower" : "Pause the flower"}>
+          <button className="pembuka-jeda" onClick={jeda} aria-label={diam ? tr("Play the flower", "Gerakkan bunga") : tr("Pause the flower", "Jeda bunga")}>
             <svg viewBox="0 0 20 20" aria-hidden="true">
               <path d={diam ? "M4 2l13 8-13 8z" : "M4 2h4v16H4zM12 2h4v16h-4z"} />
             </svg>
@@ -84,9 +85,9 @@ export default function Pembuka() {
       </div>
       <div className="pembuka-kata">
         <h1>Crafted gear for outdoor lives.</h1>
-        <p>From Borneo, home of the black orchid.</p>
+        <p>{tr("From Borneo, home of the black orchid.", "Dari Kalimantan, rumah anggrek hitam.")}</p>
         <a className="pembuka-tombol" href="#katalog" onClick={keProduk}>
-          Shop now
+          {tr("Shop now", "Belanja sekarang")}
         </a>
       </div>
     </section>

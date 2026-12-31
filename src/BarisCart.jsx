@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { tr } from "./bahasa.js";
 import "./cart.css";
 
 // Bagian baris barang yang dipakai panel cart dan halaman checkout.
@@ -86,7 +87,7 @@ export function KendaliJumlah({ nama, qty, sisa, ubah, hapus, aktif }) {
     return (
       <div
         role="group"
-        aria-label={`Remove ${nama} from cart?`}
+        aria-label={tr(`Remove ${nama} from cart?`, `Hapus ${nama} dari keranjang?`)}
         className="tanya-hapus mt-2"
         onKeyDown={(e) => {
           if (e.key !== "Escape") return;
@@ -95,14 +96,14 @@ export function KendaliJumlah({ nama, qty, sisa, ubah, hapus, aktif }) {
         }}
       >
         {/* Tulisan menempati posisi tombol jumlah, supaya klik beruntun tidak langsung mengenai "Remove" */}
-        <p className="h-8 flex items-center text-sm font-bold">Remove from cart?</p>
+        <p className="h-8 flex items-center text-sm font-bold">{tr("Remove from cart?", "Hapus dari keranjang?")}</p>
         <div className="flex gap-2 mt-1">
           <button
             ref={simpanRef}
             onClick={() => setTanya(false)}
             className="flex-1 h-10 text-xs font-bold border border-black hover:bg-neutral-100"
           >
-            Keep
+            {tr("Keep", "Batal")}
           </button>
           <button
             onClick={() => {
@@ -111,7 +112,7 @@ export function KendaliJumlah({ nama, qty, sisa, ubah, hapus, aktif }) {
             }}
             className="flex-1 h-10 text-xs font-bold border border-black bg-black text-white hover:bg-ungu hover:border-ungu"
           >
-            Remove
+            {tr("Remove", "Hapus")}
           </button>
         </div>
       </div>
@@ -124,7 +125,7 @@ export function KendaliJumlah({ nama, qty, sisa, ubah, hapus, aktif }) {
           data-asal={`${kunci}-kurang`}
           onClick={() => (qty > 1 ? ubah(-1) : minta("kurang"))}
           className="w-8 h-8 font-bold"
-          aria-label="Decrease"
+          aria-label={tr("Decrease", "Kurangi")}
         >
           −
         </button>
@@ -133,7 +134,7 @@ export function KendaliJumlah({ nama, qty, sisa, ubah, hapus, aktif }) {
           onClick={() => ubah(1)}
           disabled={qty >= sisa}
           className="w-8 h-8 font-bold disabled:opacity-30"
-          aria-label="Increase"
+          aria-label={tr("Increase", "Tambah")}
         >
           +
         </button>
@@ -143,7 +144,7 @@ export function KendaliJumlah({ nama, qty, sisa, ubah, hapus, aktif }) {
         onClick={() => minta("hapus")}
         className="text-xs underline text-neutral-600"
       >
-        Remove
+        {tr("Remove", "Hapus")}
       </button>
     </div>
   );
