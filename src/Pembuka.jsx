@@ -1,19 +1,25 @@
 import { useEffect, useRef, useState } from "react";
 import "./pembuka.css";
 
-// Pembuka beranda: anggrek hitam Kalimantan mekar dari huruf ASCII di depan
-// wordmark INYATIGA, dengan jalan langsung ke topi ROAD & TRAIL.
+// Pembuka beranda: anggrek hitam Kalimantan mekar dari huruf ASCII di balik
+// logo I★N★Y★A, dengan jalan langsung ke topi ROAD & TRAIL.
 export const SLUG_PEMBUKA = "six-panel-nylon-crinkle-cap-road-trail";
 const tenang = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 let pernahMekar = false; // animasi mekar cukup sekali per kunjungan; ketuk bunga untuk mengulang
 
-// Ukuran tanaman: di HP daun tumbuh dari balik wordmark supaya namanya tetap terbaca
+// Logo INYA (1339 x 191 satuan) selalu utuh di depan. Huruf Y jadi vasnya:
+// anggrek utama duduk di lekuk Y (tengahnya di 777), tanaman lain di balik tepi atas logo.
 const kecil = (W) => W < 800;
-const tata = (W, H) => {
-  const sk = kecil(W) ? Math.min(W / 2.4, H / 2.84) : Math.min(W / 3, H / 2.98);
-  return kecil(W) ? { cx: W / 2, cy: H + sk * 0.26, sk } : { cx: W * (W > 1100 ? 0.56 : 0.62), cy: H + 6, sk };
+const logo = (W, H) => {
+  const sisi = kecil(W) ? 16 : 32, lebar = W - sisi * 2, tinggi = (lebar * 191) / 1339;
+  return { tinggi, atas: H - (kecil(W) ? 0 : 20) - tinggi, tengahY: sisi + (lebar * 777) / 1339 };
 };
-const potong = (W, H) => (kecil(W) ? H - (W - 32) * 0.1848 : 1e9);
+const tata = (W, H) => {
+  const l = logo(W, H), dasar = l.atas + l.tinggi * 0.36; // dasar lekuk Y
+  const sk = Math.min((W - l.tengahY) / 1.44, dasar / 2.36);
+  return { cx: l.tengahY, cy: dasar + sk * 0.6, sk, daun: false };
+};
+const potong = (W, H) => logo(W, H).atas + 2; // tangkai berhenti di tepi atas logo
 
 // p: produk topi dari katalog (null bila katalog belum termuat atau topinya tidak dijual)
 export default function Pembuka({ p, siap, harga, habis, bukaProduk }) {
@@ -33,7 +39,7 @@ export default function Pembuka({ p, siap, harga, habis, bukaProduk }) {
         bunga.current = b;
         setBergerak(b.bergerak);
       })
-      .catch(() => {}); // tanpa bunga, wordmark dan tombol beli tetap tampil
+      .catch(() => {}); // tanpa bunga, logo dan tombol beli tetap tampil
     const arah = (e) =>
       bunga.current?.arah((e.clientX / window.innerWidth) * 2 - 1, (e.clientY / window.innerHeight) * 2 - 1);
     window.addEventListener("pointermove", arah, { passive: true });
@@ -60,13 +66,13 @@ export default function Pembuka({ p, siap, harga, habis, bukaProduk }) {
   return (
     <section className="pembuka" aria-label="INYATIGA">
       <div className="pembuka-taman">
-        <div className="pembuka-wordmark" aria-hidden="true" />
         <canvas
           ref={kanvas}
           onClick={ulang}
           role="img"
-          aria-label="A black orchid of Kalimantan blooming, drawn with the letters of INYATIGA"
+          aria-label="A black orchid of Kalimantan blooming, drawn with the letters of INYA"
         />
+        <img className="pembuka-logo" src="/pembuka/logo-inya-tepi.svg" alt="" />
         {bergerak && (
           <button className="pembuka-jeda" onClick={jeda} aria-label={diam ? "Play the flower" : "Pause the flower"}>
             <svg viewBox="0 0 20 20" aria-hidden="true">

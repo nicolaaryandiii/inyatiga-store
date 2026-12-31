@@ -188,7 +188,7 @@ function parseRoute() {
   return m ? { page: "produk", slug: m[1] } : { page: "home" };
 }
 
-// Palet INYATIGA: putih (latar), hitam (teks), merah bekantan (aksen), kuning (blok/tombol)
+// Palet INYATIGA: putih (latar), hitam (teks), merah bintang logo INYA (aksen), kuning (blok/tombol)
 const BTN_PRIMARY =
   "bg-[#fce746] text-black border border-black hover:bg-black hover:text-[#fce746]";
 const BTN_OUTLINE = "border border-black hover:bg-black hover:text-white";
@@ -380,10 +380,10 @@ function Img({ p, big, src }) {
       className={`relative w-full ${ratio} flex items-center justify-center bg-neutral-50 overflow-hidden`}
     >
       <img
-        src="/logo-bekantan.svg"
+        src="/logo-inya.svg"
         alt=""
         aria-hidden="true"
-        className="w-1/2 opacity-[0.08] grayscale"
+        className="w-2/3 opacity-[0.12] grayscale"
       />
       {big && (
         <span className="absolute bottom-3 left-3 font-mono text-[10px] tracking-widest text-neutral-400">
@@ -432,14 +432,14 @@ function Galeri({ p }) {
             <button
               onClick={() => ke(i - 1)}
               aria-label="Previous photo"
-              className="hidden md:flex absolute left-2 top-1/2 -translate-y-1/2 w-10 h-10 items-center justify-center text-2xl hover:text-[#fb452f]"
+              className="hidden md:flex absolute left-2 top-1/2 -translate-y-1/2 w-10 h-10 items-center justify-center text-2xl hover:text-[#e2412f]"
             >
               ‹
             </button>
             <button
               onClick={() => ke(i + 1)}
               aria-label="Next photo"
-              className="hidden md:flex absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 items-center justify-center text-2xl hover:text-[#fb452f]"
+              className="hidden md:flex absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 items-center justify-center text-2xl hover:text-[#e2412f]"
             >
               ›
             </button>
@@ -1296,7 +1296,7 @@ function App() {
         onClick={() => bukaKategori(c)}
         className={`${cls} uppercase border-b-2 ${
           route.page === "home" && cat === c
-            ? "border-[#fb452f] font-bold"
+            ? "border-[#e2412f] font-bold"
             : "border-transparent hover:border-black"
         }`}
       >
@@ -1363,11 +1363,12 @@ function App() {
             className="flex items-center gap-3 shrink-0"
             aria-label="INYATIGA, go to home"
           >
-            <img src="/logo-bekantan.svg" alt="" className="h-10 md:h-14 w-auto" />
             <img
-              src="/logo-wordmark.svg"
-              alt="INYATIGA"
-              className="h-[22px] md:h-7 w-auto"
+              src="/logo-inya.svg"
+              alt="INYA"
+              width="1339"
+              height="191"
+              className="h-[22px] md:h-[26px] w-auto"
             />
           </a>
           <nav className="hidden md:flex items-center gap-8 text-[12px] tracking-[0.18em] uppercase">
@@ -1623,8 +1624,7 @@ function App() {
         <div className="bg-[#fce746] text-black">
           <div className="max-w-7xl mx-auto px-4 md:px-8 py-6 flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs">
             <div className="flex items-center gap-3">
-              <img src="/logo-bekantan.svg" alt="" className="h-10 w-auto" />
-              <img src="/logo-wordmark.svg" alt="INYATIGA" className="h-[22px] w-auto" />
+              <img src="/logo-inya.svg" alt="INYA" width="1339" height="191" className="h-[22px] w-auto" />
             </div>
             <div className="flex flex-wrap gap-x-4 gap-y-1">
               <a href="/syarat-ketentuan" className="underline underline-offset-4">

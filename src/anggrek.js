@@ -13,9 +13,9 @@ const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
 /* Bahan tiap sel */
 const DAUN = 1, BATANG = 2, KELOPAK = 3, TEPI = 4, HITAM = 5, BINTIL = 6, TUGU = 7, PINGGIR = 8;
 
-/* Huruf: gelap ke terang, lalu huruf INYATIGA untuk bagian paling terang */
-const HURUF = " .:-=+*|/\\INYATG";
-const NAMA = [..."INYATIGA"].map((c) => HURUF.indexOf(c));
+/* Huruf: gelap ke terang, lalu I★N★Y★A untuk bagian paling terang */
+const HURUF = " .:-=+*|/\\INYA★";
+const NAMA = [..."INYA★"].map((c) => HURUF.indexOf(c));
 
 /* ---------- Bentuk ---------- */
 
@@ -144,8 +144,8 @@ const BUNGA = [
   { k: 1, at: .72, x: -.68, yy: 2.0, z: .15, s: .45, y: -.42, p: -.05, r: .14, d: 2 },
   { k: 2, at: .74, x: .7, yy: 2.06, z: .12, s: .44, y: .45, p: -.05, r: -.16, d: 3 },
   { k: 0, at: .82, x: .0, yy: 2.42, z: .05, s: .42, y: .12, p: -.12, r: -.06, d: 4 },
-  { k: 1, at: .28, x: -.8, yy: .82, z: .25, s: .36, y: -.5, p: .12, r: .08, d: 1 },
-  { k: 2, at: .3, x: .84, yy: .9, z: .22, s: .36, y: .5, p: .1, r: -.1, d: 1.6 },
+  { k: 1, at: .4, x: -1.06, yy: 1.2, z: .25, s: .34, y: -.5, p: .06, r: .12, d: 1 },
+  { k: 2, at: .42, x: 1.06, yy: 1.27, z: .22, s: .34, y: .5, p: .05, r: -.14, d: 1.6 },
 ];
 const KUNCUP = [
   { k: 0, at: .95, x: .34, yy: 2.78, z: -.15, s: .27, a: -.6, b: .1 },
@@ -176,7 +176,7 @@ const bez = (p, t, o) => {
 /* ---------- Mesin gambar: isi kisi huruf ---------- */
 export function buatMesin(cols, rows, cw, ch, tata) {
   const n = cols * rows, Z = new Float32Array(n), mat = new Uint8Array(n), lum = new Float32Array(n), arah = new Uint8Array(n);
-  const { cx, cy, sk, potong = 1e9 } = tata, barisPotong = Math.floor(potong / ch); // titik pangkal (px) dan px per satuan dunia
+  const { cx, cy, sk, daun = true, potong = 1e9 } = tata, barisPotong = Math.floor(potong / ch); // titik pangkal (px) dan px per satuan dunia
   const F = 7; // jarak kamera
   let gy = 0, gx = 0, cyw = 1, syw = 0, cpt = 1, spt = 0;
 
@@ -243,7 +243,7 @@ export function buatMesin(cols, rows, cw, ch, tata) {
     gy = px * .22; gx = py * .1;
     cyw = Math.cos(gy); syw = Math.sin(gy); cpt = Math.cos(gx); spt = Math.sin(gx);
 
-    for (const [n, d] of DAUNAN.entries()) {
+    if (daun) for (const [n, d] of DAUNAN.entries()) {
       const g = easeOut((T - d.t * 1.5) / 1.9); if (g <= 0) continue;
       const L = d.L * g, nu = Math.ceil((L * sk) / ch * 2.2) + 4, nv = Math.ceil((d.W * 2 * sk) / cw * 1.9) + 3;
       let r = 0, y = 0; const ca = Math.cos(d.az), sa = Math.sin(d.az), gl = .05 * Math.sin(t * .6 + n * 1.3);
@@ -327,7 +327,7 @@ export function pilihHuruf(m, l, d, c, r, terang) {
   // di latar putih huruf adalah tinta: bagian gelap yang rapat
   if (terang) l = m === DAUN ? .85 - l * .75 : 1.02 - l;
   if (l < .1) return 0; if (l < .16) return 1; if (l < .27) return 2; if (l < .38) return 3; if (l < .5) return 4; if (l < .6) return 5;
-  return NAMA[(c + r * 3) & 7];
+  return NAMA[(c + r * 3) % NAMA.length];
 }
 
 /* ---------- Warna ---------- */
@@ -338,13 +338,13 @@ export const TEMA = {
     [PINGGIR]: [gradasi("#0d0d0d", "#0d0d0d"), "#0d0d0d"],
     [DAUN]: [gradasi("#2b2f0f", "#737b28", "#b9be45"), "#0d0d0d"], [BATANG]: [gradasi("#3b4014", "#a9ad3e"), "#0d0d0d"],
     [KELOPAK]: [gradasi("#40370a", "#b5a127", "#fce746", "#fff6a6"), "#0d0d0d"], [TEPI]: [gradasi("#6b6430", "#f4eeb0", "#ffffff"), "#0d0d0d"],
-    [HITAM]: [gradasi("#2a0d08", "#7c2417"), "#0d0d0d"], [BINTIL]: [gradasi("#fb452f", "#fb452f"), "#0d0d0d"], [TUGU]: [gradasi("#8f7f1c", "#fff6a6"), "#0d0d0d"],
+    [HITAM]: [gradasi("#2a0d08", "#7c2417"), "#0d0d0d"], [BINTIL]: [gradasi("#e2412f", "#e2412f"), "#0d0d0d"], [TUGU]: [gradasi("#8f7f1c", "#fff6a6"), "#0d0d0d"],
   },
   putih: {
     [PINGGIR]: [gradasi("#ffffff", "#ffffff"), "#ffffff"],
     [DAUN]: [gradasi("#0d0d0d", "#0d0d0d"), "#ffffff"], [BATANG]: [gradasi("#0d0d0d", "#0d0d0d"), "#ffffff"],
     [KELOPAK]: [gradasi("#0d0d0d", "#0d0d0d", "#6b5a00"), "#fce746"], [TEPI]: [gradasi("#0d0d0d", "#6b5a00"), "#fffbe0"],
-    [HITAM]: [gradasi("#0d0d0d", "#fb452f"), "#0d0d0d"], [BINTIL]: [gradasi("#fb452f", "#fb452f"), "#0d0d0d"], [TUGU]: [gradasi("#0d0d0d", "#8a7600"), "#fff8c9"],
+    [HITAM]: [gradasi("#0d0d0d", "#e2412f"), "#0d0d0d"], [BINTIL]: [gradasi("#e2412f", "#e2412f"), "#0d0d0d"], [TUGU]: [gradasi("#0d0d0d", "#8a7600"), "#fff8c9"],
   },
 };
 function tabelWarna(tema) {
