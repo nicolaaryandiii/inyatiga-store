@@ -21,7 +21,7 @@
 }
 @media (min-width: 800px) {
   .pembuka { height: calc(100svh - 114px); min-height: 560px; }
-  .pembuka-kata { position: absolute; left: 0; top: 0; padding: 40px 32px; pointer-events: none; }
+  .pembuka-kata { position: absolute; left: 0; top: 50%; transform: translateY(-50%); padding: 0 32px; pointer-events: none; }
   .pembuka-kata h1 { font-size: clamp(23px, 2.95vw, 54px); }
   .pembuka-tombol { margin-top: 28px; padding: 18px 34px; font-size: 18px; pointer-events: auto; }
   .pembuka-jeda { left: auto; right: 22px; top: 18px; }
