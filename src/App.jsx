@@ -413,7 +413,8 @@ function Galeri({ p }) {
     setI(k);
   };
   return (
-    <div>
+    // min-w-0: tanpa ini deretan foto kecil melebarkan halaman produk melewati layar HP
+    <div className="min-w-0">
       <div className="relative" data-galeri>
         <div
           ref={ref}
