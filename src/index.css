@@ -1,3 +1,15 @@
+/* Huruf brand, lisensi OFL: Bowlby One untuk judul, Archivo untuk teks */
+@font-face { font-family: "Bowlby One"; src: url("./huruf/bowlby-one-latin-400-normal.woff2") format("woff2"); font-weight: 400 900; font-display: swap; }
+@font-face { font-family: "Archivo"; src: url("./huruf/archivo-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Archivo"; src: url("./huruf/archivo-latin-600-normal.woff2") format("woff2"); font-weight: 600 900; font-display: swap; }
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  body { background: #f8eff4; color: #17111c; }
+  input, textarea, select { accent-color: #a313ae; }
+  input::placeholder, textarea::placeholder { color: #6f5b76; }
+  ::selection { background: #ed9fce; color: #17111c; }
+}

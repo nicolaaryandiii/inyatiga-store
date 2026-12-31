@@ -1,31 +1,26 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import "./pembuka.css";
 
-// Pembuka beranda: anggrek hitam Kalimantan mekar dari huruf ASCII,
+// Pembuka beranda: Black Orchid mekar dari huruf I★N★Y★A,
 // dengan jalan langsung ke topi ROAD & TRAIL. Logonya cukup di header.
 export const SLUG_PEMBUKA = "six-panel-nylon-crinkle-cap-road-trail";
 const tenang = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 let pernahMekar = false; // animasi mekar cukup sekali per kunjungan; ketuk bunga untuk mengulang
 
-// Bunga mengisi seluruh tinggi pembuka: daun terpotong tepi bawah, kuncup hampir menyentuh tepi atas.
-// Di laptop tulisan ada di kiri, jadi tanaman digeser ke kanan.
-const kecil = (W) => W < 800;
+// Bunga besar dan terpotong tepi layar. Di laptop tulisan ada di kiri, jadi bunga di kanan.
 const tata = (W, H) => {
-  if (kecil(W)) {
-    const sk = Math.min(W / 2.62, H / 2.2);
-    return { cx: W / 2, cy: H + sk * 0.56, sk };
+  if (W < 800) {
+    const sisi = Math.min(W * 1.12, H * 1.12);
+    return { x: (W - sisi) / 2, y: H - sisi * 0.985, sisi };
   }
-  const cx = W * 0.66, tulisan = Math.min(W * 0.36, 520);
-  const sk = Math.min(H / 2.3, (cx - tulisan) / 1.4, (W - cx) / 1.42);
-  return { cx, cy: H + sk * 0.5, sk };
+  const sisi = Math.min(H * 1.3, W * 0.66);
+  return { x: Math.min(W * 0.69, W - sisi * 0.42) - sisi / 2, y: H * 0.5 - sisi * 0.53, sisi };
 };
 
 // p: produk topi dari katalog (null bila katalog belum termuat atau topinya tidak dijual)
 export default function Pembuka({ p, siap, harga, habis, bukaProduk }) {
   const kanvas = useRef(null);
   const bunga = useRef(null);
-  const [diam, setDiam] = useState(tenang);
-  const [bergerak, setBergerak] = useState(false);
 
   useEffect(() => {
     let batal = false;
@@ -33,14 +28,16 @@ export default function Pembuka({ p, siap, harga, habis, bukaProduk }) {
     import("./anggrek.js")
       .then(({ mulaiAnggrek }) => {
         if (batal || !kanvas.current) return;
-        const b = mulaiAnggrek(kanvas.current, { tema: "putih", diam: tenang(), mekar: pernahMekar, tata });
+        bunga.current = mulaiAnggrek(kanvas.current, {
+          src: "/pembuka/anggrek.webp",
+          tata,
+          diam: tenang(),
+          mekar: !pernahMekar,
+        });
         pernahMekar = true;
-        bunga.current = b;
-        setBergerak(b.bergerak);
       })
-      .catch(() => {}); // tanpa bunga, logo dan tombol beli tetap tampil
-    const arah = (e) =>
-      bunga.current?.arah((e.clientX / window.innerWidth) * 2 - 1, (e.clientY / window.innerHeight) * 2 - 1);
+      .catch(() => {}); // tanpa bunga, tulisan dan tombol beli tetap tampil
+    const arah = (e) => e.pointerType === "mouse" && bunga.current?.sentuh(e.clientX, e.clientY);
     window.addEventListener("pointermove", arah, { passive: true });
     return () => {
       batal = true;
@@ -50,16 +47,6 @@ export default function Pembuka({ p, siap, harga, habis, bukaProduk }) {
     };
   }, []);
 
-  const ulang = () => {
-    bunga.current?.ulang();
-    setDiam(bunga.current?.diam ?? diam);
-  };
-  const jeda = () => {
-    const b = bunga.current;
-    if (!b) return;
-    b.henti(!b.diam);
-    setDiam(b.diam);
-  };
   const adaTopi = p || !siap;
 
   return (
@@ -67,17 +54,10 @@ export default function Pembuka({ p, siap, harga, habis, bukaProduk }) {
       <div className="pembuka-taman">
         <canvas
           ref={kanvas}
-          onClick={ulang}
+          onClick={() => bunga.current?.ulang()}
           role="img"
-          aria-label="A black orchid of Kalimantan blooming, drawn with the letters of INYA"
+          aria-label="A black orchid with magenta lip, blooming from the letters of INYA"
         />
-        {bergerak && (
-          <button className="pembuka-jeda" onClick={jeda} aria-label={diam ? "Play the flower" : "Pause the flower"}>
-            <svg viewBox="0 0 20 20" aria-hidden="true">
-              <path d={diam ? "M4 2l13 8-13 8z" : "M4 2h4v16H4zM12 2h4v16h-4z"} />
-            </svg>
-          </button>
-        )}
       </div>
       <div className="pembuka-kata">
         <h1>Crafted gear for outdoor lives.</h1>

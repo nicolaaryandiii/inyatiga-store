@@ -226,7 +226,7 @@ export default function SyaratKetentuan() {
           <a href="/" className="flex items-center gap-3" aria-label="INYATIGA, go to home">
             <img src="/logo-inya.svg" alt="INYA" width="1339" height="191" className="h-[22px] w-auto" />
           </a>
-          <a href="/" className="text-[11px] tracking-[0.18em] uppercase hover:text-[#d63a25]">
+          <a href="/" className="text-[11px] tracking-[0.18em] uppercase hover:text-magenta-tua">
             ← Back to shop
           </a>
         </div>
@@ -234,7 +234,7 @@ export default function SyaratKetentuan() {
 
       <main className="max-w-3xl mx-auto px-4 py-10">
         <div className="font-mono text-[11px] tracking-widest text-neutral-500">INYATIGA</div>
-        <h1 className="text-2xl md:text-3xl font-bold uppercase tracking-wide mt-1">
+        <h1 className="font-judul text-2xl md:text-4xl leading-tight mt-1">
           Terms &amp; Conditions
         </h1>
         <p className="text-sm text-neutral-500 mt-2">Effective {EFFECTIVE_DATE}</p>
@@ -288,7 +288,7 @@ export default function SyaratKetentuan() {
             href={waHref("Hi INYATIGA 👋\nI have a question about the Terms & Conditions:\n\n[write your question]")}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-block mt-5 bg-[#25D366] text-black font-bold px-4 py-2 text-sm"
+            className="inline-block mt-5 bg-black text-white hover:bg-ungu font-bold px-4 py-2 text-sm"
           >
             Ask on WhatsApp
           </a>

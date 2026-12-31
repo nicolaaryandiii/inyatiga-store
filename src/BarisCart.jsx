@@ -109,7 +109,7 @@ export function KendaliJumlah({ nama, qty, sisa, ubah, hapus, aktif }) {
               asalRef.current = null;
               hapus();
             }}
-            className="flex-1 h-10 text-xs font-bold border border-black bg-black text-white hover:bg-[#e2412f] hover:border-[#e2412f] hover:text-black"
+            className="flex-1 h-10 text-xs font-bold border border-black bg-black text-white hover:bg-ungu hover:border-ungu"
           >
             Remove
           </button>

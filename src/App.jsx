@@ -190,9 +190,9 @@ function parseRoute() {
   return m ? { page: "produk", slug: m[1] } : { page: "home" };
 }
 
-// Palet INYATIGA: putih (latar), hitam (teks), merah bintang logo INYA (aksen), kuning (blok/tombol)
+// Palet Black Orchid (tailwind.config.js). Tombol utama selalu magenta dengan teks putih murni.
 const BTN_PRIMARY =
-  "bg-[#fce746] text-black border border-black hover:bg-black hover:text-[#fce746]";
+  "bg-magenta text-[#fff] font-bold border border-magenta hover:bg-ungu hover:border-ungu";
 const BTN_OUTLINE = "border border-black hover:bg-black hover:text-white";
 
 /* =====================================================================
@@ -435,14 +435,14 @@ function Galeri({ p }) {
             <button
               onClick={() => ke(i - 1)}
               aria-label="Previous photo"
-              className="hidden md:flex absolute left-2 top-1/2 -translate-y-1/2 w-10 h-10 items-center justify-center text-2xl hover:text-[#e2412f]"
+              className="hidden md:flex absolute left-2 top-1/2 -translate-y-1/2 w-10 h-10 items-center justify-center text-2xl hover:text-magenta-tua"
             >
               ‹
             </button>
             <button
               onClick={() => ke(i + 1)}
               aria-label="Next photo"
-              className="hidden md:flex absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 items-center justify-center text-2xl hover:text-[#e2412f]"
+              className="hidden md:flex absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 items-center justify-center text-2xl hover:text-magenta-tua"
             >
               ›
             </button>
@@ -493,7 +493,7 @@ function QrisDinamis({ amount }) {
       <img
         src={QRIS_IMG}
         alt={`QRIS ${QRIS_NAMA}`}
-        className="mx-auto w-full max-w-[320px] h-auto bg-white"
+        className="mx-auto w-full max-w-[320px] h-auto bg-[#fff]"
       />
     );
   }
@@ -530,7 +530,7 @@ function QrisDinamis({ amount }) {
         viewBox={`0 0 ${qr.size} ${qr.size}`}
         role="img"
         aria-label={`QRIS ${QRIS_NAMA}, amount ${rp(amount)}`}
-        className="mx-auto w-full max-w-[320px] h-auto bg-white"
+        className="mx-auto w-full max-w-[320px] h-auto bg-[#fff]"
         shapeRendering="crispEdges"
       >
         <rect width={qr.size} height={qr.size} fill="#fff" />
@@ -539,7 +539,7 @@ function QrisDinamis({ amount }) {
       <button
         type="button"
         onClick={simpan}
-        className="inline-block mt-2 text-xs underline underline-offset-4 hover:text-[#d63a25]"
+        className="inline-block mt-2 text-xs underline underline-offset-4 hover:text-magenta-tua"
       >
         Save this QR as an image (to pay from the same phone)
       </button>
@@ -551,7 +551,7 @@ function KodeUnikNote({ kode }) {
   if (!kode) return null;
   const dua = String(kode).padStart(2, "0");
   return (
-    <div className="mt-3 border border-black bg-[#fce746] p-3 text-left text-xs leading-relaxed text-black">
+    <div className="mt-3 border border-black bg-pink p-3 text-left text-xs leading-relaxed text-black">
       <b>UNIQUE CODE REQUIRED.</b> This amount includes the unique code <b>{dua}</b> in the last 2 digits. Pay the <b>EXACT</b> amount shown above (don't round it) so we can verify your payment and process your order quickly.
     </div>
   );
@@ -561,13 +561,13 @@ function KodeUnikNote({ kode }) {
 function StockNote({ sisa, habis }) {
   if (habis)
     return (
-      <div className="font-mono text-[11px] tracking-widest text-[#d63a25] mt-3">
+      <div className="font-mono text-[11px] tracking-widest text-magenta-tua mt-3">
         SOLD OUT
       </div>
     );
   if (sisa <= STOCK_LOW)
     return (
-      <div className="font-mono text-[11px] tracking-widest text-[#d63a25] mt-3">
+      <div className="font-mono text-[11px] tracking-widest text-magenta-tua mt-3">
         ONLY {sisa} LEFT
       </div>
     );
@@ -1333,7 +1333,7 @@ function App() {
         onClick={() => bukaKategori(c)}
         className={`${cls} uppercase border-b-2 ${
           route.page === "home" && cat === c
-            ? "border-[#e2412f] font-bold"
+            ? "border-magenta font-bold"
             : "border-transparent hover:border-black"
         }`}
       >
@@ -1383,7 +1383,7 @@ function App() {
 
   return (
     <div className="min-h-screen bg-white text-black font-sans">
-      <div className="bg-[#fce746] text-black text-[10px] md:text-[11px] font-bold tracking-[0.2em] text-center px-4 py-2 uppercase">
+      <div className="bg-ungu text-white text-[10px] md:text-[11px] font-bold tracking-[0.2em] text-center px-4 py-2 uppercase">
         Free shipping across Indonesia on orders over {rp(toko.gratisMin)}
       </div>
       <header
@@ -1417,7 +1417,7 @@ function App() {
           <div className="flex items-center gap-1 md:gap-3 text-[12px] tracking-[0.12em] uppercase">
             <button
               onClick={() => openAkun("masuk")}
-              className="flex items-center gap-2 p-2 uppercase hover:text-[#d63a25]"
+              className="flex items-center gap-2 p-2 uppercase hover:text-magenta-tua"
               aria-label="Account"
             >
               {ikonAkun}
@@ -1427,7 +1427,7 @@ function App() {
             </button>
             <button
               onClick={() => setCartOpen(true)}
-              className="flex items-center gap-2 p-2 font-bold uppercase hover:text-[#d63a25]"
+              className="flex items-center gap-2 p-2 font-bold uppercase hover:text-magenta-tua"
               aria-label={`Cart, ${count} items`}
             >
               {ikonCart}
@@ -1454,9 +1454,9 @@ function App() {
 
       {route.page === "home" && (
         <main id="katalog" className="max-w-7xl mx-auto px-4 md:px-8 pt-8 md:pt-12 pb-20">
-          <JudulKatalog className="text-[12px] md:text-sm tracking-[0.2em] uppercase mb-8">
+          <JudulKatalog className="font-judul text-2xl md:text-4xl leading-tight mb-8">
             {cat === "All" ? "All Products" : cat}{" "}
-            {katalog && <span className="font-mono text-neutral-400">{list.length}</span>}
+            {katalog && <span className="text-magenta">{list.length}</span>}
           </JudulKatalog>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-4 md:gap-x-8 gap-y-12 md:gap-y-16">
             {katalog
@@ -1493,7 +1493,7 @@ function App() {
             <div className="grid md:grid-cols-[1.3fr_1fr] gap-8 md:gap-16 items-start">
               <Galeri p={produk} />
               <div className="md:sticky md:top-28">
-                <h1 className="text-base md:text-xl font-bold uppercase tracking-wide leading-snug">
+                <h1 className="font-judul text-xl md:text-3xl leading-tight">
                   {produk.name}
                 </h1>
                 <div className="mt-3 text-lg">{rp(produk.price)}</div>
@@ -1560,7 +1560,7 @@ function App() {
                   )}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-block mt-6 text-xs underline underline-offset-4 hover:text-[#d63a25]"
+                  className="inline-block mt-6 text-xs underline underline-offset-4 hover:text-magenta-tua"
                 >
                   Ask about size / stock on WhatsApp
                 </a>
@@ -1569,7 +1569,7 @@ function App() {
 
             {produkTampil.length > 1 && (
             <section className="mt-24">
-              <h2 className="text-[12px] md:text-sm tracking-[0.2em] uppercase mb-8">
+              <h2 className="font-judul text-2xl md:text-4xl leading-tight mb-8">
                 More products
               </h2>
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-4 md:gap-x-8 gap-y-12">
@@ -1585,7 +1585,7 @@ function App() {
         ) : (
           <main className="max-w-7xl mx-auto px-4 md:px-8 py-24 text-center">
             <div className="font-mono text-[11px] tracking-widest text-neutral-500">404</div>
-            <h1 className="mt-2 text-lg font-bold uppercase tracking-wide">Product not found</h1>
+            <h1 className="font-judul mt-2 text-2xl">Product not found</h1>
             <Btn onClick={() => bukaKategori("All")} className={`mt-6 uppercase tracking-[0.2em] ${BTN_PRIMARY}`}>
               View all products
             </Btn>
@@ -1601,7 +1601,7 @@ function App() {
             <div className="font-mono text-[11px] tracking-widest text-neutral-500 uppercase">
               Help
             </div>
-            <h2 className="text-base font-bold uppercase tracking-[0.15em] mt-2">Contact Us</h2>
+            <h2 className="font-judul text-2xl leading-tight mt-2">Contact Us</h2>
             <p className="text-sm text-neutral-700 mt-3 max-w-md leading-relaxed">
               Questions about an order or a product? Reach us on WhatsApp. Pick a topic and a message template is filled in for you. Just complete the parts [in brackets] and send.
             </p>
@@ -1613,7 +1613,7 @@ function App() {
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Chat WhatsApp INYATIGA"
-              className="inline-flex items-center gap-3 mt-6 bg-[#25D366] text-black font-bold px-5 py-3 text-sm hover:brightness-95 transition"
+              className="inline-flex items-center gap-3 mt-6 bg-black text-white font-bold px-5 py-3 text-sm hover:bg-ungu transition-colors"
             >
               <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
@@ -1625,7 +1625,7 @@ function App() {
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Instagram INYATIGA"
-              className="flex items-center gap-2 mt-5 text-sm hover:text-[#d63a25]"
+              className="flex items-center gap-2 mt-5 text-sm hover:text-magenta-tua"
             >
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <rect x="3" y="3" width="18" height="18" rx="5" />
@@ -1650,7 +1650,7 @@ function App() {
                   href={waHref(b.teks)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-4 self-start text-[11px] font-bold tracking-[0.15em] uppercase underline underline-offset-4 hover:text-[#d63a25]"
+                  className="mt-4 self-start text-[11px] font-bold tracking-[0.15em] uppercase underline underline-offset-4 hover:text-magenta-tua"
                 >
                   Send on WhatsApp →
                 </a>
@@ -1658,10 +1658,10 @@ function App() {
             ))}
           </div>
         </section>
-        <div className="bg-[#fce746] text-black">
+        <div className="bg-black text-white">
           <div className="max-w-7xl mx-auto px-4 md:px-8 py-6 flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs">
             <div className="flex items-center gap-3">
-              <img src="/logo-inya.svg" alt="INYA" width="1339" height="191" className="h-[22px] w-auto" />
+              <img src="/logo-inya-gelap.svg" alt="INYA" width="1339" height="191" className="h-[22px] w-auto" />
             </div>
             <div className="flex flex-wrap gap-x-4 gap-y-1">
               <a href="/syarat-ketentuan" className="underline underline-offset-4">
@@ -1692,7 +1692,7 @@ function App() {
         }`}
       >
         <div className="flex items-center justify-between p-4 border-b border-neutral-300">
-          <h3 className="text-[12px] font-bold tracking-[0.2em] uppercase">Cart ({count})</h3>
+          <h3 className="font-judul text-lg">Cart ({count})</h3>
           <button
             onClick={() => setCartOpen(false)}
             className="text-2xl leading-none"
@@ -1755,7 +1755,7 @@ function App() {
             <div
               className={`text-xs font-bold mb-3 p-2 ${
                 subtotal > toko.gratisMin
-                  ? "bg-[#fce746] text-black border border-black"
+                  ? "bg-pink text-black border border-black"
                   : "bg-neutral-100 text-neutral-700"
               }`}
             >
@@ -1802,17 +1802,17 @@ function App() {
             {akunMode === "profil" && user ? (
               <div>
                 <div className="text-xs tracking-[0.3em] text-neutral-500">MY ACCOUNT</div>
-                <h2 className="text-2xl font-black mt-1">{user.nama}</h2>
+                <h2 className="font-judul text-2xl leading-tight mt-1">{user.nama}</h2>
                 <div className="text-sm text-neutral-600 mt-1">
                   {user.email}{" "}
                   {user.verified ? (
-                    <span className="text-[#d63a25] font-bold">· verified</span>
+                    <span className="text-magenta-tua font-bold">· verified</span>
                   ) : (
-                    <span className="text-[#8a5a00] font-bold">· not verified</span>
+                    <span className="text-ungu font-bold">· not verified</span>
                   )}
                 </div>
                 {!user.verified && (
-                  <div className="mt-2 text-xs border border-black bg-[#fce746] p-2">
+                  <div className="mt-2 text-xs border border-black bg-pink p-2">
                     Check your inbox (or spam folder) for the verification link.{" "}
                     <button onClick={kirimVerifikasi} className="underline font-bold">
                       Resend link
@@ -1899,7 +1899,7 @@ function App() {
             ) : akunMode === "masuk" ? (
               <div className="grid md:grid-cols-2 gap-8">
                 <div>
-                  <h2 className="text-xl font-black tracking-tight">RETURNING CUSTOMERS</h2>
+                  <h2 className="font-judul text-xl leading-tight">RETURNING CUSTOMERS</h2>
                   <p className="text-sm text-neutral-600 mt-1">
                     Sign in to check out faster with your saved address.
                   </p>
@@ -1941,7 +1941,7 @@ function App() {
                   </button>
                 </div>
                 <div className="md:border-l md:border-neutral-300 md:pl-8">
-                  <h2 className="text-xl font-black tracking-tight">NEW CUSTOMERS</h2>
+                  <h2 className="font-judul text-xl leading-tight">NEW CUSTOMERS</h2>
                   <p className="text-sm text-neutral-700 mt-1">
                     Sign up to save your shipping details for a quick checkout in the future.
                   </p>
@@ -1961,7 +1961,7 @@ function App() {
               </div>
             ) : akunMode === "daftar" ? (
               <div className="max-w-md">
-                <h2 className="text-xl font-black tracking-tight">NEW CUSTOMERS</h2>
+                <h2 className="font-judul text-xl leading-tight">NEW CUSTOMERS</h2>
                 <p className="text-sm text-neutral-600 mt-1">
                   Sign up to save your shipping details for a quick checkout in the future.
                 </p>
@@ -2059,7 +2059,7 @@ function App() {
               </div>
             ) : (
               <div className="max-w-md">
-                <h2 className="text-xl font-black tracking-tight">
+                <h2 className="font-judul text-xl leading-tight">
                   {akunMode === "lupa" ? "FORGOT PASSWORD" : "SET A NEW PASSWORD"}
                 </h2>
                 <p className="text-sm text-neutral-600 mt-1">
@@ -2067,7 +2067,7 @@ function App() {
                     ? "Enter your account email and we'll send you a 6-digit code."
                     : "Enter the code from your email and your new password."}
                 </p>
-                {ainfo && <p className="text-sm text-[#d63a25] font-bold mt-3">{ainfo}</p>}
+                {ainfo && <p className="text-sm text-magenta-tua font-bold mt-3">{ainfo}</p>}
                 <div className="space-y-3 mt-4">
                   <input
                     className={inp}
@@ -2139,7 +2139,7 @@ function App() {
             {!order ? (
               <>
                 <div className="flex items-center justify-between mb-6">
-                  <h2 className="text-2xl font-black tracking-tight">
+                  <h2 className="font-judul text-2xl leading-tight">
                     Checkout
                   </h2>
                   <button onClick={closeAll} className="text-sm underline">
@@ -2250,7 +2250,7 @@ function App() {
                       <Btn
                         onClick={pasangVoucher}
                         disabled={vBusy || !cart.length}
-                        className={`${BTN_PRIMARY} shrink-0`}
+                        className={`font-bold ${BTN_OUTLINE} shrink-0`}
                       >
                         {vBusy ? "…" : "APPLY"}
                       </Btn>
@@ -2521,7 +2521,7 @@ function App() {
                         {c.available && c.pickup && (
                           <span className="text-sm font-bold text-right">
                             Rp0
-                            <span className="block text-[11px] font-bold text-[#d63a25]">
+                            <span className="block text-[11px] font-bold text-magenta-tua">
                               NO SHIPPING FEE
                             </span>
                           </span>
@@ -2535,12 +2535,12 @@ function App() {
                             )}
                             {biaya.free ? "Rp0" : rp(c.fee)}
                             {biaya.free ? (
-                              <span className="block text-[11px] font-bold text-[#d63a25]">
+                              <span className="block text-[11px] font-bold text-magenta-tua">
                                 FREE SHIPPING
                               </span>
                             ) : (
                               c.subsidy > 0 && (
-                                <span className="block text-[11px] font-bold text-[#d63a25]">
+                                <span className="block text-[11px] font-bold text-magenta-tua">
                                   Subsidy {rp(c.subsidy)}
                                 </span>
                               )
@@ -2550,7 +2550,7 @@ function App() {
                       </label>
                     ))}
                     {isPickup && (
-                      <p className="text-xs border border-black bg-[#fce746] p-3">
+                      <p className="text-xs border border-black bg-pink p-3">
                         A shipping address isn't required for Store Pickup. Once your order is confirmed, our admin will send the pickup address and time via WhatsApp.
                       </p>
                     )}
@@ -2673,7 +2673,7 @@ function App() {
                     <span>{rp(subtotal)}</span>
                   </div>
                   {voucher && (
-                    <div className="flex justify-between text-[#d63a25] font-bold">
+                    <div className="flex justify-between text-magenta-tua font-bold">
                       <span>Voucher {voucher.kode}</span>
                       <span>−{rp(voucher.diskon)}</span>
                     </div>
@@ -2685,7 +2685,7 @@ function App() {
                         <span>{rp(selectedCourier.base)}</span>
                       </div>
                       {biaya.subsidy > 0 && (
-                        <div className="flex justify-between text-[#d63a25] font-bold">
+                        <div className="flex justify-between text-magenta-tua font-bold">
                           <span>{biaya.free ? "Free shipping" : "Shipping subsidy"}</span>
                           <span>−{rp(biaya.subsidy)}</span>
                         </div>
@@ -2740,7 +2740,7 @@ function App() {
                 <div className="text-xs tracking-[0.3em] text-neutral-500">
                   ORDER RECEIVED
                 </div>
-                <h2 className="text-3xl font-black mt-1">{order.no}</h2>
+                <h2 className="font-judul text-3xl leading-tight mt-1">{order.no}</h2>
                 <p className="text-sm text-neutral-600 mt-2">
                   Thank you, {order.form.nama}! Complete your payment and send the proof on WhatsApp so we can process your order.
                   {(user?.email || order.form.email) &&
@@ -2760,13 +2760,13 @@ function App() {
                     <span>{rp(order.ongkirBase)}</span>
                   </div>
                   {order.subsidy > 0 && (
-                    <div className="flex justify-between text-[#d63a25] font-bold">
+                    <div className="flex justify-between text-magenta-tua font-bold">
                       <span>{order.gratisOngkir ? "Free shipping" : "Shipping subsidy"}</span>
                       <span>−{rp(order.subsidy)}</span>
                     </div>
                   )}
                   {order.diskon > 0 && (
-                    <div className="flex justify-between text-[#d63a25] font-bold">
+                    <div className="flex justify-between text-magenta-tua font-bold">
                       <span>Voucher {order.voucher}</span>
                       <span>−{rp(order.diskon)}</span>
                     </div>
@@ -2806,7 +2806,7 @@ function App() {
                   href={waLink(order)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="block text-center mt-6 px-5 py-3 text-sm font-bold bg-[#25D366] text-black"
+                  className={`block text-center mt-6 px-5 py-3 text-sm ${BTN_PRIMARY}`}
                 >
                   SEND PROOF OF PAYMENT ON WHATSAPP
                 </a>
