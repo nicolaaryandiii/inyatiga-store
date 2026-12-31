@@ -1,4 +1,17 @@
 {
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "inyatiga-online-shop.vercel.app"
+        }
+      ],
+      "destination": "https://inyatiga-store.vercel.app/:path*",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     {
       "source": "/syarat-ketentuan",
