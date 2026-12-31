@@ -507,6 +507,7 @@ const STATUS_PEMBELI = {
   Selesai: "Completed",
   Batal: "Cancelled",
 };
+const MIDTRANS_KEY = "inyatiga_midtrans";
 const CART_KEY = "inyatiga_cart";
 const itemKeranjang = (p, size, qty) => ({
   key: p.id + "-" + size,
@@ -634,6 +635,35 @@ function App() {
   const [courier, setCourier] = useState("JNE");
   const [pay, setPay] = useState("qris");
   const [errs, setErrs] = useState({});
+  // Midtrans Sandbox: hanya hidup di deployment Preview (lihat api/midtrans.js)
+  const [midtrans, setMidtrans] = useState(false);
+  useEffect(() => {
+    let batal = false;
+    const baca = (u) => fetch(u).then((x) => x.json()).catch(() => null);
+    baca("/api/midtrans").then((j) => {
+      if (batal || j?.aktif !== true) return;
+      setMidtrans(true);
+      setPay("midtrans");
+      // Kembali dari halaman bayar Midtrans
+      const no = new URLSearchParams(window.location.search).get("order_id");
+      let simpan = null;
+      try {
+        simpan = JSON.parse(window.sessionStorage.getItem(MIDTRANS_KEY));
+      } catch (_) {}
+      if (!no || simpan?.no !== no) return;
+      window.history.replaceState(null, "", window.location.pathname);
+      baca(`/api/midtrans?no=${encodeURIComponent(no)}`).then((st) => {
+        if (batal) return;
+        const lunas = ["settlement", "capture"].includes(st?.status);
+        if (lunas) setCart([]);
+        setOrder({ ...simpan, lunas });
+        setCheckout(true);
+      });
+    });
+    return () => {
+      batal = true;
+    };
+  }, []);
   const [order, setOrder] = useState(null);
   const [copied, setCopied] = useState(false);
   const [stock, setStock] = useState(null);
@@ -777,7 +807,7 @@ function App() {
   const isPickup = !!selectedCourier?.pickup;
   const siapBayar = !!selectedCourier; // alamat lengkap + kurir, atau Ambil di Toko
   const diskon = voucher ? voucher.diskon : 0;
-  const biaya = hitungBiaya({ subtotal, diskon, courier: selectedCourier, kodeUnik, gratisMin: toko.gratisMin });
+  const biaya = hitungBiaya({ subtotal, diskon, courier: selectedCourier, kodeUnik: midtrans ? 0 : kodeUnik, gratisMin: toko.gratisMin });
   const ongkir = biaya.ongkir;
   const total = biaya.total;
   const sisaGratis = toko.gratisMin - (subtotal - diskon);
@@ -938,6 +968,27 @@ function App() {
       beratGram: totalWeight,
       sesi: user ? sesi : "",
     };
+    if (midtrans) {
+      setChecking(true);
+      const j = await fetch("/api/midtrans", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(dataOrder(newOrder)),
+      })
+        .then((x) => x.json())
+        .catch(() => ({ ok: false, error: "jaringan" }));
+      if (!j.ok) {
+        setChecking(false);
+        setErrs({ stok: pesanOrder(j) });
+        return;
+      }
+      const { sesi: _s, ...aman } = newOrder;
+      try {
+        window.sessionStorage.setItem(MIDTRANS_KEY, JSON.stringify({ ...aman, no: j.no }));
+      } catch (_) {}
+      window.location.assign(j.url);
+      return;
+    }
     // Kunci yang sama dipakai saat mencoba lagi, jadi order tidak pernah tercatat dua kali
     const isi = dataOrder(newOrder);
     const sidik = JSON.stringify(isi);
@@ -1460,7 +1511,7 @@ function App() {
                 </p>
                 <ul className="mt-6 space-y-2 font-mono text-[10px] md:text-[11px] tracking-widest uppercase text-neutral-500">
                   <li>{tr("Free shipping over", "Gratis ongkir di atas")} {rp(toko.gratisMin)}</li>
-                  <li>{tr(`Pay via QRIS or ${toko.bank.bank} transfer`, `Bayar lewat QRIS atau transfer ${toko.bank.bank}`)}</li>
+                  <li>{midtrans ? tr("Secure payment via Midtrans", "Pembayaran aman lewat Midtrans") : tr(`Pay via QRIS or ${toko.bank.bank} transfer`, `Bayar lewat QRIS atau transfer ${toko.bank.bank}`)}</li>
                   <li>
                     <a href="/syarat-ketentuan#pengembalian" className="underline hover:text-black">
                       {tr("7-day returns & exchanges", "Retur & tukar ukuran 7 hari")}
@@ -2463,10 +2514,13 @@ function App() {
                   {tr("PAYMENT METHOD", "METODE PEMBAYARAN")}
                 </h3>
                 <div className="space-y-2">
-                  {[
-                    ["qris", tr("QRIS (Instant Scan)", "QRIS (tinggal pindai)")],
-                    ["bank", tr("Manual bank transfer", "Transfer bank manual")],
-                  ].map(([k, l]) => (
+                  {(midtrans
+                    ? [["midtrans", tr("Midtrans (QRIS, GoPay, bank transfer)", "Midtrans (QRIS, GoPay, transfer bank)")]]
+                    : [
+                        ["qris", tr("QRIS (Instant Scan)", "QRIS (tinggal pindai)")],
+                        ["bank", tr("Manual bank transfer", "Transfer bank manual")],
+                      ]
+                  ).map(([k, l]) => (
                     <label
                       key={k}
                       className={`flex items-center gap-3 border p-3 cursor-pointer ${
@@ -2486,6 +2540,11 @@ function App() {
                   ))}
                 </div>
 
+                {pay === "midtrans" && (
+                  <p className="mt-3 text-xs text-neutral-600">
+                    {tr("You'll be taken to the secure Midtrans payment page to choose how to pay.", "Kamu akan diarahkan ke halaman pembayaran aman Midtrans untuk memilih cara bayar.")}
+                  </p>
+                )}
                 {pay === "qris" && (
                   <div className="mt-4 bg-white border border-neutral-300 p-5 text-center">
                     {siapBayar ? (
@@ -2610,7 +2669,9 @@ function App() {
                   </div>
                 </div>
                 <p className="text-xs text-neutral-500 mt-4">
-                  {tr("By clicking Confirm Order, you agree to the", "Dengan menekan Konfirmasi Pesanan, kamu menyetujui")}{" "}
+                  {midtrans
+                    ? tr("By clicking Pay with Midtrans, you agree to the", "Dengan menekan Bayar dengan Midtrans, kamu menyetujui")
+                    : tr("By clicking Confirm Order, you agree to the", "Dengan menekan Konfirmasi Pesanan, kamu menyetujui")}{" "}
                   <a
                     href="/syarat-ketentuan"
                     target="_blank"
@@ -2619,7 +2680,9 @@ function App() {
                   >
                     {tr("Terms & Conditions", "Syarat & Ketentuan")}
                   </a>{" "}
-                  {tr("of INYATIGA, including paying the exact amount with the unique code.", "INYATIGA, termasuk membayar persis sesuai total dengan kode unik.")}
+                  {midtrans
+                    ? tr("of INYATIGA.", "INYATIGA.")
+                    : tr("of INYATIGA, including paying the exact amount with the unique code.", "INYATIGA, termasuk membayar persis sesuai total dengan kode unik.")}
                 </p>
                 {errs.stok && (
                   <p className="text-sm text-red-700 mt-4 font-bold">{errs.stok}</p>
@@ -2633,7 +2696,9 @@ function App() {
                     ? tr("PLACING ORDER…", "MENGIRIM PESANAN…")
                     : vBusy
                       ? tr("APPLYING VOUCHER…", "MENGECEK VOUCHER…")
-                      : tr("CONFIRM ORDER", "KONFIRMASI PESANAN")}
+                      : midtrans
+                        ? tr("PAY WITH MIDTRANS", "BAYAR DENGAN MIDTRANS")
+                        : tr("CONFIRM ORDER", "KONFIRMASI PESANAN")}
                 </Btn>
               </>
             ) : (
@@ -2644,8 +2709,12 @@ function App() {
                 <h2 className="font-judul text-3xl leading-tight mt-1">{order.no}</h2>
                 <p className="text-sm text-neutral-600 mt-2">
                   {tr("Thank you", "Terima kasih")}, {order.form.nama}!{" "}
-                  {tr("Complete your payment and send the proof on WhatsApp so we can process your order.", "Selesaikan pembayaranmu dan kirim buktinya lewat WhatsApp supaya pesananmu bisa kami proses.")}
-                  {(user?.email || order.form.email) &&
+                  {order.pay === "midtrans"
+                    ? order.lunas
+                      ? tr("Your payment has been received via Midtrans. We're preparing your order.", "Pembayaranmu sudah kami terima lewat Midtrans. Pesananmu sedang kami siapkan.")
+                      : tr("Your payment isn't complete yet. Finish it using the Midtrans instructions.", "Pembayaranmu belum selesai. Selesaikan sesuai petunjuk dari Midtrans.")
+                    : tr("Complete your payment and send the proof on WhatsApp so we can process your order.", "Selesaikan pembayaranmu dan kirim buktinya lewat WhatsApp supaya pesananmu bisa kami proses.")}
+                  {order.pay !== "midtrans" && (user?.email || order.form.email) &&
                     tr(` Order details were also sent to ${user?.email || order.form.email}.`, ` Rincian pesanan juga dikirim ke ${user?.email || order.form.email}.`)}
                 </p>
                 <div className="bg-white border border-neutral-300 p-4 mt-5 text-sm space-y-1">
@@ -2694,25 +2763,27 @@ function App() {
                     )}
                   </div>
                   <div className="flex justify-between font-black text-lg">
-                    <span>{tr("Total to pay", "Total bayar")}</span>
+                    <span>{order.lunas ? tr("Total paid", "Total dibayar") : tr("Total to pay", "Total bayar")}</span>
                     <span>{rp(order.total)}</span>
                   </div>
                   <KodeUnikNote kode={order.kodeUnik} />
                   <div className="text-xs text-neutral-500 pt-1">
                     {tr("Method", "Metode")}:{" "}
-                    {order.pay === "qris"
+                    {order.pay === "midtrans"
+                      ? "Midtrans"
+                      : order.pay === "qris"
                       ? "QRIS"
                       : `Transfer ${order.bank.bank} ${order.bank.no} a.n. ${order.bank.nama}`}
                   </div>
                 </div>
-                <a
+                {order.pay !== "midtrans" && <a
                   href={waLink(order)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className={`block text-center mt-6 px-5 py-3 text-sm ${BTN_PRIMARY}`}
                 >
                   {tr("SEND PROOF OF PAYMENT ON WHATSAPP", "KIRIM BUKTI PEMBAYARAN LEWAT WHATSAPP")}
-                </a>
+                </a>}
                 <button
                   type="button"
                   onClick={closeAll}
