@@ -12,7 +12,6 @@
 .pembuka-jeda { position: absolute; left: 6px; top: 6px; width: 48px; height: 48px; display: grid; place-items: center; }
 .pembuka-jeda svg { width: 20px; height: 20px; fill: currentColor; }
 .pembuka-kata { padding: 14px 16px 34px; }
-.pembuka-logo { display: none; } /* di HP logo header sudah tepat di atasnya */
 .pembuka-kata h1, .pembuka-beli b { font-family: "Archivo Pembuka", ui-sans-serif, system-ui, sans-serif; font-weight: 800; }
 .pembuka-kata h1 { font-size: clamp(25px, 6.9vw, 44px); line-height: 1.02; letter-spacing: -0.015em; text-wrap: balance; }
 .pembuka-kata p { margin-top: 8px; font-size: 15px; }
@@ -40,12 +39,11 @@
 }
 @media (min-width: 800px) {
   .pembuka { height: calc(100svh - 114px); min-height: 560px; }
-  .pembuka-kata { position: absolute; left: 0; top: 0; bottom: 96px; display: flex; flex-direction: column; padding: 40px 32px; max-width: min(36vw, 520px); pointer-events: none; }
+  .pembuka-kata { position: absolute; left: 0; top: 0; padding: 40px 32px; max-width: min(36vw, 520px); pointer-events: none; }
   .pembuka-kata h1 { font-size: clamp(32px, 3.5vw, 54px); }
-  .pembuka-logo { display: block; order: 3; width: clamp(200px, 17vw, 300px); height: auto; margin: auto 0 0; }
   .pembuka-jeda { left: auto; right: 22px; top: 18px; }
-  .pembuka-beli { min-height: 96px; padding: 12px 32px 12px 176px; }
-  .pembuka-beli img { left: 36px; width: 116px; bottom: 7px; }
+  .pembuka-beli { min-height: 96px; padding: 12px 32px 12px 256px; }
+  .pembuka-beli img { left: 52px; width: 176px; bottom: 12px; }
   .pembuka-beli b { font-size: 28px; }
   .pembuka-beli span { font-size: 17px; }
   .pembuka-beli i { font-size: 18px; padding: 16px 26px; }

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import "./pembuka.css";
 
-// Pembuka beranda: anggrek hitam Kalimantan mekar dari huruf ASCII, logo
-// I★N★Y★A kecil di dekat tulisan, dan jalan langsung ke topi ROAD & TRAIL.
+// Pembuka beranda: anggrek hitam Kalimantan mekar dari huruf ASCII,
+// dengan jalan langsung ke topi ROAD & TRAIL. Logonya cukup di header.
 export const SLUG_PEMBUKA = "six-panel-nylon-crinkle-cap-road-trail";
 const tenang = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 let pernahMekar = false; // animasi mekar cukup sekali per kunjungan; ketuk bunga untuk mengulang
@@ -80,7 +80,6 @@ export default function Pembuka({ p, siap, harga, habis, bukaProduk }) {
         )}
       </div>
       <div className="pembuka-kata">
-        <img className="pembuka-logo" src="/logo-inya.svg" width="1339" height="191" alt="" />
         <h1>Crafted gear for outdoor lives.</h1>
         <p>From Borneo, home of the black orchid.</p>
       </div>
