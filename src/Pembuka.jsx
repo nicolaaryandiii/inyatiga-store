@@ -84,7 +84,9 @@ export default function Pembuka() {
         )}
       </div>
       <div className="pembuka-kata">
-        <h1>Crafted gear for outdoor lives.</h1>
+        <h1>
+          <span>Crafted gear</span> <span>for outdoor lives.</span>
+        </h1>
         <p>{tr("From Borneo, home of the black orchid.", "Dari Kalimantan, rumah anggrek hitam.")}</p>
         <a className="pembuka-tombol" href="#katalog" onClick={keProduk}>
           {tr("Shop now", "Belanja sekarang")}

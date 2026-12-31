@@ -6,7 +6,8 @@
 .pembuka-jeda svg { width: 20px; height: 20px; fill: currentColor; }
 .pembuka-kata { padding: 14px 16px 24px; }
 .pembuka-kata h1 { font-family: "Bowlby One", ui-sans-serif, system-ui, sans-serif; font-weight: 400; }
-.pembuka-kata h1 { font-size: clamp(25px, 6.9vw, 44px); line-height: 1.08; text-wrap: balance; }
+.pembuka-kata h1 { font-size: clamp(20px, 6.9vw, 44px); line-height: 1.08; }
+.pembuka-kata h1 span { display: block; white-space: nowrap; }
 .pembuka-kata p { color: #ed9fce; margin-top: 8px; font-size: 15px; }
 .pembuka-tombol { display: inline-block; margin-top: 18px; padding: 15px 28px; background: #c433cb; color: #fff; font-size: 17px; font-weight: 700; transition: background-color 0.2s; }
 .pembuka-tombol:hover { background: #50116d; }
@@ -20,8 +21,8 @@
 }
 @media (min-width: 800px) {
   .pembuka { height: calc(100svh - 114px); min-height: 560px; }
-  .pembuka-kata { position: absolute; left: 0; top: 0; padding: 40px 32px; max-width: min(36vw, 520px); pointer-events: none; }
-  .pembuka-kata h1 { font-size: clamp(32px, 3.5vw, 54px); }
+  .pembuka-kata { position: absolute; left: 0; top: 0; padding: 40px 32px; pointer-events: none; }
+  .pembuka-kata h1 { font-size: clamp(23px, 2.95vw, 54px); }
   .pembuka-tombol { margin-top: 28px; padding: 18px 34px; font-size: 18px; pointer-events: auto; }
   .pembuka-jeda { left: auto; right: 22px; top: 18px; }
 }
