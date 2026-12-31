@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect, useRef } from "react";
 import { buildDynamicQris, qrSvg } from "./qris.js";
+import Pembuka, { SLUG_PEMBUKA } from "./Pembuka.jsx";
 import { PACKING_GRAM, PICKUP_OPTION, getShippingOptions, hitungBiaya } from "./katalog.js";
 import { API_URL, KATALOG_AWAL, katalogTersimpan, muatKatalog } from "./toko.js";
 
@@ -1302,6 +1303,10 @@ function App() {
         {c}
       </button>
     ));
+  // Pembuka hanya di beranda "All"; halaman kategori langsung ke katalog
+  const pembuka = route.page === "home" && cat === "All";
+  const topi = (katalog && produkTampil.find((p) => p.slug === SLUG_PEMBUKA)) || null;
+  const JudulKatalog = pembuka ? "h2" : "h1";
   const kartuProduk = (p) => (
     <a
       key={p.id}
@@ -1399,12 +1404,22 @@ function App() {
         </nav>
       </header>
 
+      {pembuka && (
+        <Pembuka
+          p={topi}
+          siap={!!katalog}
+          harga={topi && rp(topi.price)}
+          habis={!!topi && allOut(topi)}
+          bukaProduk={bukaProduk}
+        />
+      )}
+
       {route.page === "home" && (
         <main id="katalog" className="max-w-7xl mx-auto px-4 md:px-8 pt-8 md:pt-12 pb-20">
-          <h1 className="text-[12px] md:text-sm tracking-[0.2em] uppercase mb-8">
+          <JudulKatalog className="text-[12px] md:text-sm tracking-[0.2em] uppercase mb-8">
             {cat === "All" ? "All Products" : cat}{" "}
             {katalog && <span className="font-mono text-neutral-400">{list.length}</span>}
-          </h1>
+          </JudulKatalog>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-4 md:gap-x-8 gap-y-12 md:gap-y-16">
             {katalog
               ? list.map(kartuProduk)
