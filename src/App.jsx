@@ -92,10 +92,11 @@ const kategoriDari = (produk) => {
   return ["All", ...URUTAN_KATEGORI.filter((c) => ada.includes(c)), ...ada.filter((c) => !URUTAN_KATEGORI.includes(c))];
 };
 
-// Routing sederhana tanpa library: "/" = katalog, "/produk/<slug>" = halaman produk
+// Routing sederhana tanpa library: "/" = katalog, "/produk/<slug>" = halaman produk,
+// "/beli/<slug>" = link dari DM Instagram: produk masuk keranjang dan checkout langsung terbuka
 function parseRoute() {
-  const m = window.location.pathname.match(/^\/produk\/([a-z0-9-]+)\/?$/);
-  return m ? { page: "produk", slug: m[1] } : { page: "home" };
+  const m = window.location.pathname.match(/^\/(produk|beli)\/([a-z0-9-]+)\/?$/);
+  return m ? { page: m[1], slug: m[2] } : { page: "home" };
 }
 
 // Palet Black Orchid (tailwind.config.js). Tombol utama selalu magenta dengan teks putih murni.
@@ -452,6 +453,12 @@ function QrisDinamis({ amount }) {
       >
         {tr("Save this QR as an image (to pay from the same phone)", "Simpan QR ini sebagai gambar (untuk bayar dari HP yang sama)")}
       </button>
+      {/* Browser di dalam aplikasi Instagram sering memblokir unduhan */}
+      {/Instagram/.test(navigator.userAgent) && (
+        <p className="mt-1 text-xs text-neutral-500">
+          {tr("Button not working? Take a screenshot of the QR code instead.", "Tombolnya tidak jalan? Screenshot saja kode QR ini.")}
+        </p>
+      )}
     </div>
   );
 }
@@ -1223,6 +1230,21 @@ function App() {
     return () => clearTimeout(t);
   }, [verif]);
 
+  // Link beli langsung: tunggu stok terbaru, isi keranjang, lalu buka checkout.
+  // Alamat diganti ke halaman produk, jadi "Kembali" dan muat ulang tidak mengulang pembelian.
+  useEffect(() => {
+    if (!segar || route.page !== "beli") return;
+    const p = produkTampil.find((x) => x.slug === route.slug);
+    window.history.replaceState(null, "", `/produk/${route.slug}`);
+    setRoute(parseRoute());
+    // Lebih dari satu ukuran: pembeli memilih dulu di halaman produk. Habis: halaman produk yang memberi tahu.
+    if (!p || p.sizes.length > 1 || allOut(p)) return;
+    const size = p.sizes[0];
+    const key = p.id + "-" + size;
+    setCart((c) => (c.some((i) => i.key === key) ? c : [...c, { key, id: p.id, size, qty: 1 }]));
+    setCheckout(true);
+  }, [segar, route]);
+
   const togglePromo = async (v) => {
     setUser((u) => ({ ...u, promo: v }));
     apiAkun("promo", { sesi, promo: v });
@@ -1397,7 +1419,7 @@ function App() {
         </main>
       )}
 
-      {route.page === "produk" &&
+      {route.page !== "home" &&
         (produk ? (
           <main className="max-w-7xl mx-auto px-4 md:px-8 pt-6 pb-20">
             <nav className="font-mono text-[10px] md:text-[11px] tracking-widest uppercase text-neutral-500 mb-6">
