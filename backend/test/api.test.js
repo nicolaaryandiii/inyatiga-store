@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, beforeEach, test } from "node:test";
 import { Miniflare, Response as MfResponse, convertV4MiniflareOptions } from "miniflare";
+import { TOKO_AWAL } from "../../src/katalog.js";
 
 const TOKO = "https://inyatiga-store.vercel.app";
 const API = "https://api.test";
@@ -60,12 +61,17 @@ const jeda = async (f) => {
   assert.fail("menunggu terlalu lama");
 };
 
+// batas gratis ongkir untuk tes; toko live memakai 0 (semua pesanan gratis)
+const aturGratis = (gratisMin) =>
+  db.prepare("INSERT OR REPLACE INTO pengaturan VALUES ('toko', ?)").bind(JSON.stringify({ ...TOKO_AWAL, gratisMin })).run();
+
 beforeEach(async () => {
   ipKe++;
   email = [];
   resendGagal = false;
   await db.batch(["pesanan_item", "pesanan", "sesi", "akun", "stok", "voucher", "batas", "admin_sesi", "admin", "admin_log", "stok_riwayat", "pengaturan"].map((t) => db.prepare(`DELETE FROM ${t}`)));
   await db.batch([db.prepare("DELETE FROM foto WHERE url IS NULL"), db.prepare("DELETE FROM produk WHERE id > 6"), db.prepare("UPDATE produk SET harga = 185000, modal = NULL, tampil = 1 WHERE id = 1")]);
+  await aturGratis(560000);
 });
 
 const order = (x = {}) => ({
@@ -95,6 +101,14 @@ test("ongkir dihitung server: instan bersubsidi, reguler, dan gratis ongkir", as
   assert.equal((await post(kirim({ kurir: "JNE Regular", total: 185000 + 9000 + 37, wa: "081200000001" }))).ok, true);
   const banyak = kirim({ kurir: "JNE Regular", itemsData: [{ id: 1, size: "All Size", qty: 4 }], total: 740037, wa: "081200000002" });
   assert.equal((await post(banyak)).ok, true);
+});
+
+test("batas gratis ongkir 0: semua pesanan gratis ongkir, termasuk kurir instan", async () => {
+  await aturGratis(0);
+  assert.equal((await post(kirim({ kurir: "Instant Courier", total: 185037 }))).ok, true);
+  const p = await satu("SELECT ongkir_tarif, subsidi, ongkir FROM pesanan");
+  assert.deepEqual({ ...p }, { ongkir_tarif: 50000, subsidi: 50000, ongkir: 0 });
+  assert.equal((await post(kirim({ kurir: "JNE Regular", total: 194037, wa: "081200000003" }))).error, "harga");
 });
 
 test("harga yang diubah dari browser ditolak", async () => {

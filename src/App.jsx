@@ -1336,7 +1336,9 @@ function App() {
     <div className="min-h-screen bg-white text-black font-sans">
       <div className="gelap min-h-screen bg-white text-black">
       <div className="bg-ungu text-[#F8EFF4] text-[10px] md:text-[11px] font-bold tracking-[0.2em] text-center px-4 py-2 uppercase">
-        {tr("Free shipping across Indonesia on orders over", "Gratis ongkir ke seluruh Indonesia untuk belanja di atas")} {rp(toko.gratisMin)}
+        {toko.gratisMin > 0
+          ? tr(`Free shipping across Indonesia on orders over ${rp(toko.gratisMin)}`, `Gratis ongkir ke seluruh Indonesia untuk belanja di atas ${rp(toko.gratisMin)}`)
+          : tr("Free shipping across Indonesia", "Gratis ongkir ke seluruh Indonesia")}
       </div>
       <header
         className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-neutral-200"
@@ -1494,7 +1496,7 @@ function App() {
                   {trData(produk.desc)}
                 </p>
                 <ul className="mt-6 space-y-2 font-mono text-[10px] md:text-[11px] tracking-widest uppercase text-neutral-500">
-                  <li>{tr("Free shipping over", "Gratis ongkir di atas")} {rp(toko.gratisMin)}</li>
+                  <li>{toko.gratisMin > 0 ? tr(`Free shipping over ${rp(toko.gratisMin)}`, `Gratis ongkir di atas ${rp(toko.gratisMin)}`) : tr("Free shipping across Indonesia", "Gratis ongkir ke seluruh Indonesia")}</li>
                   <li>{tr(`Pay via QRIS or ${toko.bank.bank} transfer`, `Bayar lewat QRIS atau transfer ${toko.bank.bank}`)}</li>
                   <li>
                     <a href="/syarat-ketentuan#pengembalian" className="underline hover:text-black">

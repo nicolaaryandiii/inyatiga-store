@@ -125,8 +125,10 @@ const bagian = ({ bank, gratisMin, reguler, instan }) => [
           `We currently ship to addresses within Indonesia via ${daftar(reguler.filter((c) => c.aktif).map((c) => c.label)) || "couriers shown at checkout"}.${instan.aktif ? " The Instant Courier is only available for addresses within Samarinda City." : ""}`,
           "You can also choose Store Pickup with no shipping fee. The pickup address and time are confirmed by our admin via WhatsApp after the payment has been verified.",
           "Shipping fees on the website are calculated from the destination address and the estimated package weight. If the courier's official rate differs, our admin will confirm with you via WhatsApp before the order is shipped.",
-          `Free shipping applies to all provinces in Indonesia for product orders over ${rp(gratisMin)}, calculated after any voucher discount.`,
-          instan.aktif && instan.subsidi > 0 && `For the Instant Courier, when the rate is above ${rp(instan.batasSubsidi)}, INYATIGA covers ${rp(instan.subsidi)} of the fee.`,
+          gratisMin > 0
+            ? `Free shipping applies to all provinces in Indonesia for product orders over ${rp(gratisMin)}, calculated after any voucher discount.`
+            : "Free shipping applies to all orders, to all provinces in Indonesia.",
+          gratisMin > 0 && instan.aktif && instan.subsidi > 0 && `For the Instant Courier, when the rate is above ${rp(instan.batasSubsidi)}, INYATIGA covers ${rp(instan.subsidi)} of the fee.`,
           "Estimated delivery times follow the courier's service and are not guaranteed by INYATIGA. The tracking number is sent by email and/or WhatsApp once the order has shipped.",
           "Please make sure the address, district, city, province, postal code, and WhatsApp number you enter are correct. INYATIGA is not responsible for delays or failed deliveries caused by incorrect address details.",
         ],

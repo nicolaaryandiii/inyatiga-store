@@ -91,7 +91,7 @@ const INSTANT_LABEL = "Instant Courier";
 // Pengaturan toko awal; versi yang berlaku ada di database (panel admin > Pengaturan).
 export const TOKO_AWAL = {
   bank: BANK,
-  gratisMin: 560000, // gratis ongkir bila belanja setelah diskon LEBIH dari ini
+  gratisMin: 0, // gratis ongkir bila belanja setelah diskon LEBIH dari ini; 0 = semua pesanan
   reguler: REGULAR_COURIERS.map((c) => ({ ...c, aktif: true })),
   instan: {
     aktif: true,
@@ -155,7 +155,7 @@ export const PRODUCTS = [
     weight: 150, // gram
     name: 'Six-Panel Nylon Crinkle Cap "ROAD & TRAIL"',
     cat: "Headwear",
-    price: 185000,
+    price: 200000,
     sizes: ["All Size"],
     desc: "Six-panel crinkle nylon cap. Lightweight, quick-drying, with an adjustable strap. Made for both road and trail running.",
     images: [

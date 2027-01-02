@@ -109,8 +109,10 @@ export const bagianId = ({ bank, gratisMin, reguler, instan }, WA_TAMPIL) => [
           `Saat ini kami mengirim ke alamat di Indonesia melalui ${daftar(reguler.filter((c) => c.aktif).map((c) => c.label)) || "kurir yang ditampilkan saat checkout"}.${instan.aktif ? " Kurir Instan hanya tersedia untuk alamat di dalam Kota Samarinda." : ""}`,
           "Anda juga dapat memilih Ambil di Toko tanpa ongkir. Alamat dan waktu pengambilan dikonfirmasi admin melalui WhatsApp setelah pembayaran terverifikasi.",
           "Ongkir di website dihitung dari alamat tujuan dan perkiraan berat paket. Jika tarif resmi kurir berbeda, admin akan mengonfirmasi kepada Anda melalui WhatsApp sebelum pesanan dikirim.",
-          `Gratis ongkir berlaku ke semua provinsi di Indonesia untuk belanja produk di atas ${rp(gratisMin)}, dihitung setelah potongan voucher (jika ada).`,
-          instan.aktif && instan.subsidi > 0 && `Untuk Kurir Instan, jika tarifnya di atas ${rp(instan.batasSubsidi)}, INYATIGA menanggung ${rp(instan.subsidi)} dari ongkirnya.`,
+          gratisMin > 0
+            ? `Gratis ongkir berlaku ke semua provinsi di Indonesia untuk belanja produk di atas ${rp(gratisMin)}, dihitung setelah potongan voucher (jika ada).`
+            : "Gratis ongkir berlaku untuk semua pesanan ke semua provinsi di Indonesia.",
+          gratisMin > 0 && instan.aktif && instan.subsidi > 0 && `Untuk Kurir Instan, jika tarifnya di atas ${rp(instan.batasSubsidi)}, INYATIGA menanggung ${rp(instan.subsidi)} dari ongkirnya.`,
           "Perkiraan waktu pengiriman mengikuti layanan kurir dan tidak dijamin oleh INYATIGA. Nomor resi dikirim melalui email dan/atau WhatsApp setelah pesanan dikirim.",
           "Pastikan alamat, kecamatan, kota, provinsi, kode pos, dan nomor WhatsApp yang Anda masukkan sudah benar. INYATIGA tidak bertanggung jawab atas keterlambatan atau gagal kirim yang disebabkan oleh data alamat yang salah.",
         ],
