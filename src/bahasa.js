@@ -7,7 +7,13 @@ const KUNCI = "inyatiga_bahasa";
 const pendengar = new Set();
 let bahasa = "en";
 try {
-  if (window.localStorage.getItem(KUNCI) === "id") bahasa = "id";
+  const pilihan = window.localStorage.getItem(KUNCI);
+  if (pilihan === "id") bahasa = "id";
+  // Link beli dari DM Instagram: tampil Indonesia, kecuali pembeli sudah memilih bahasa sendiri
+  else if (!pilihan && window.location.pathname.startsWith("/beli/")) {
+    bahasa = "id";
+    window.localStorage.setItem(KUNCI, "id");
+  }
 } catch (_) {}
 document.documentElement.lang = bahasa;
 
